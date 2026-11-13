@@ -1,0 +1,20 @@
+<div class="tenants">
+    <div>
+        <div class="toolbar">
+            <app-app-filter 
+            [canCreate]="true" 
+            (add)="addDialog()">
+            </app-app-filter>
+        </div>
+        <app-table 
+        [data]="tableData" 
+        [cols]="tableCols" 
+        [canEdit]="true" 
+        [canDelete]="true"
+        [canView]="false"
+        (editRow)="editDialog($event, false)" 
+        (deleteRow)="deleteRole($event)"
+        [showCheckbox]="true">
+        </app-table>
+    </div>
+</div>

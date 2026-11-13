@@ -1,0 +1,7 @@
+<app-header [title]="title"></app-header>
+<div class="card">
+  <p-tabView [(activeIndex)]="activeIndex" (onChange)="onTabChange($event)">
+    <p-tabPanel *ngFor="let tab of tabs" [header]="tab.title"></p-tabPanel>
+    <router-outlet />
+  </p-tabView>
+</div>

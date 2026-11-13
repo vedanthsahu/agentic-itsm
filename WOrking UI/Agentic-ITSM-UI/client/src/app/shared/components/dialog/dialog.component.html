@@ -1,0 +1,135 @@
+<form class="p-grid p-justify-content-center" [formGroup]="dialogForm">
+  <div
+    class="grid grid-cols-12 gap-4"
+    *ngIf="dialogFormFields && dialogFormFields.length"
+  >
+    <div
+      class="wrapper flex flex-col"
+      [ngClass]="'col-span-' + dialogField.span"
+      *ngFor="let dialogField of dialogFormFields; let i = index"
+    >
+      <label class="font-semibold w-6rem mb-2">
+        {{ dialogField.label }}{{ dialogField.required ? "*" : "" }}
+      </label>
+      <input
+        pInputText
+        [id]="dialogField.field"
+        *ngIf="dialogField.type === 'text'"
+        [formControlName]="dialogField.field"
+        [disabled]="dialogField.disabled || false"
+      />
+
+      <input
+        pInputText
+        type="number"
+        [id]="dialogField.field"
+        *ngIf="dialogField.type === 'number'"
+        [formControlName]="dialogField.field"
+      />
+
+      <p-calendar
+        [id]="dialogField.field"
+        *ngIf="dialogField.type === 'calendar'"
+        appendTo="body"
+        [iconDisplay]="'input'"
+        [showIcon]="true"
+        inputId="icondisplay"
+        [formControlName]="dialogField.field"
+        dateFormat="dd/mm/yy"
+      />
+
+      <p-dropdown
+        *ngIf="dialogField.type === 'dropdown'"
+        [formControlName]="dialogField.field"
+        [options]="
+          (dialogField.options$ | async) || dialogField.options
+        "
+        [optionLabel]="dialogField.optionLabel"
+        [placeholder]="dialogField.placeholder"
+        [optionValue]="dialogField.optionValue"
+        appendTo="body"
+      />
+
+      <p-multiSelect
+      [formControlName]="dialogField.field"
+      *ngIf="dialogField.type === 'multiselect'"
+      [options]="dialogField.options"
+      [optionLabel]="dialogField.optionLabel"
+      [placeholder]="dialogField.placeholder"
+      [optionValue]="dialogField.optionValue"
+      appendTo="body"
+      />
+
+      <div class="flex flex-row gap-3" *ngIf="dialogField.type === 'radio'">
+        <div
+          *ngFor="let category of dialogField.radioCategories"
+          class="field-checkbox"
+        >
+          <p-radioButton
+            [inputId]="category.value + ''"
+            [value]="category.value"
+            [formControlName]="dialogField.field"
+          />
+          <label [for]="category.value + ''" class="ml-2">
+            {{ category.label }}
+          </label>
+        </div>
+      </div>
+
+      <div class="flex items-center" *ngIf="dialogField.type === 'file'">
+        <p-fileUpload
+          #fileUploader
+          mode="basic"
+          [chooseLabel]="dialogField.chooseLabel"
+          [accept]="dialogField.accept"
+          [maxFileSize]="dialogField.maxFileSize"
+          [customUpload]="false"
+          (onSelect)="onFileSelect($event, dialogField.field)"
+        />
+        <button
+          pButton
+          class="p-button-rounded p-button-text ml-2"
+          *ngIf="selectedFiles.length !== 0"
+          type="button"
+          icon="pi pi-times"
+          (click)="clearFiles()"
+        ></button>
+      </div>
+
+      <textarea
+        *ngIf="dialogField.type === 'textarea'"
+        [id]="dialogField.field"
+        rows="5"
+        [formControlName]="dialogField.field"
+        cols="30"
+        pInputTextarea
+      ></textarea>
+      <small
+        class="text-red-500"
+        *ngIf="
+          dialogForm?.get(dialogField.field)?.touched &&
+          dialogForm?.get(dialogField.field)?.dirty &&
+          dialogForm?.get(dialogField.field)?.errors
+        "
+      >
+        {{ dialogField.label }} is required
+      </small>
+    </div>
+  </div>
+</form>
+
+<div class="flex justify-end gap-2 mt-6">
+  <p-button
+    class="btn-cancel"
+    [label]="buttons[0].label"
+    [outlined]="true"
+    (click)="hideDialog()"
+  />
+  <p-button
+    class="btn-save"
+    *ngIf="!readonly || isEditable"
+    [label]="buttons[1].label"
+    [raised]="true"
+    (click)="submitForm()"
+  />
+</div>

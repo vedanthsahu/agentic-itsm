@@ -1,0 +1,27 @@
+.header{
+    display: flex;
+}
+
+::ng-deep .p-menu-overlay{
+    width: 120px;
+    background-color: rgb(240, 238, 238) !important;
+    color: #1e4fb5 !important;
+    top:59px !important;
+}
+
+::ng-deep .p-menuitem-icon {
+    color: #154f70 !important;
+}
+
+::ng-deep .p-menuitem-text {
+    color: #126a9c !important;
+}
+
+::ng-deep .p-menuitem-link:hover{
+    background-color: rgb(182, 180, 180) !important;
+}
+
+::ng-deep .p-inputtext:focus {
+  border-color: transparent !important;
+  box-shadow: none !important;
+}

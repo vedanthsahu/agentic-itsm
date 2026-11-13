@@ -1,0 +1,12 @@
+app-header {
+  position: fixed;
+  padding-top: 10px;
+  top: 0;
+  width: 100%;
+  z-index: 1000;
+  background: #fff;
+}
+
+.card-border{
+    background: linear-gradient(135deg,#255cd186,rgb(122, 197, 247));
+}

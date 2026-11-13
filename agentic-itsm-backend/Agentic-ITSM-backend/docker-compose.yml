@@ -1,0 +1,23 @@
+services:
+  agentic-itsm-python:
+    image: agentic-itsm-python:latest
+    build:
+      context: .
+    env_file:
+      - .env
+    container_name: agentic-itsm-python
+    ports:
+      - "${PORT_MAPPING:-8000:8000}"
+    restart: always
+    command: python -m uvicorn main:app --host 0.0.0.0 --port 8000
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: "${AWS_REGION:-ap-south-1}"
+        awslogs-group: "${CLOUDWATCH_LOG_GROUP:-/aws/ec2/agentic-itsm/python/dev}"
+        awslogs-stream: "${CLOUDWATCH_LOG_STREAM:-agentic-itsm-python}-api"
+        awslogs-create-group: "true"
+
+
+
+

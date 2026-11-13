@@ -1,0 +1,12 @@
+<div
+  class="initials text-2xl"
+  [ngClass]="{ rounded: rounded }"
+    [ngStyle]="{
+      background: gradientBackground,
+      width: size + 'px',
+      height: size + 'px'
+    }"
+>
+  <i *ngIf="showAvatar; else content" class="avatar pi pi-user"></i>
+  <ng-template #content>{{ initials }}</ng-template>
+</div>

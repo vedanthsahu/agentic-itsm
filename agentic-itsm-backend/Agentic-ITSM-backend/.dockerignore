@@ -1,0 +1,34 @@
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+*.log
+*.tmp
+*.ipynb
+*.wav
+*.pdf
+
+# Git & VCS
+.git
+.gitignore
+
+# Python virtual envs
+.venv
+venv
+env
+
+# IDE / OS noise
+.vscode
+.idea
+.DS_Store
+
+# Data, indexes, and model artifacts that should not be baked into the image
+logs
+data
+volumes
+faiss.index
+graphdatabase
+models/piper
+
+# Docker
+docker-compose.yml

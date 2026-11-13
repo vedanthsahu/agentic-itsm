@@ -1,0 +1,19 @@
+<div class="models">
+    <div class="toolbar">
+        <app-app-filter
+        [canCreate]="true"
+        (add)="addDialog()"
+    ></app-app-filter>
+    </div>
+    <app-table 
+        [data]="tableData" 
+        [cols]="tableCols" 
+        [canView]="true" 
+        [canEdit]="true" 
+        [canDelete]="true"
+        (editRow)="editDialog($event, false)" 
+        (deleteRow)="deleteModel($event)"
+        (viewRow)="editDialog($event, true)" 
+        [showCheckbox]="true">
+    </app-table>
+</div>

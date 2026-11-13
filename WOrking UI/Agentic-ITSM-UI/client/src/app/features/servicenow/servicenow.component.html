@@ -1,0 +1,148 @@
+<app-header class="" [title]="title"></app-header>
+
+<div class="servicenow">
+  <div class="flex-1 w-full flex justify-between items-start p-3">
+    <div class="card flex flex-col w-full rounded-2xl shadow-md border border-gray-200" style="height: calc(100vh - 137px)">
+      <div #chatContainer class="flex-1 min-h-0 overflow-y-auto px-6 py-5 bg-white space-y-4">
+        <div *ngFor="let msg of messages" class="flex"
+          [ngClass]="msg.from === 'user' ? 'justify-end' : 'justify-start'">
+          <div class="px-4 py-2 rounded-xl shadow-sm max-w-[70%]" [ngClass]="{
+            'bg-blue-500 text-white rounded-br-none': msg.from === 'user',
+            'bg-gray-100 text-gray-800 rounded-bl-none': msg.from === 'bot'
+          }">
+            <span [innerHTML]="msg.text"></span>
+          </div>
+        </div>
+
+        <!-- Typing Indicator -->
+        <div *ngIf="isTyping" class="flex justify-start">
+          <div class="bg-gray-100 text-gray-800 px-4 py-2 rounded-xl rounded-bl-none shadow-sm flex items-center space-x-1">
+            <span class="dot bg-gray-500 w-2 h-2 rounded-full animate-bounce"></span>
+            <span class="dot bg-gray-500 w-2 h-2 rounded-full animate-bounce [animation-delay:0.2s]"></span>
+            <span class="dot bg-gray-500 w-2 h-2 rounded-full animate-bounce [animation-delay:0.4s]"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Input Area (always visible) -->
+      <div class="p-4 border-t bg-gray-50">
+        <div class="flex items-center gap-2">
+          <input
+            type="text"
+            pInputText
+            [(ngModel)]="userInput"
+            (keyup.enter)="sendMessage()"
+            placeholder="Type your message..."
+            class="flex-1 px-4 py-2 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-400" />
+          <button
+            pButton
+            type="button"
+            icon="pi pi-send"
+            class="p-button-sm p-button-rounded p-button-primary"
+            (click)="sendMessage()"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ServiceNow Ticket Creation Form as POPUP MODAL -->
+<p-dialog
+  header="Create ServiceNow Ticket"
+  [(visible)]="ticketCreateActive"
+  [modal]="true"
+  [style]="{width: '50vw'}"
+  [draggable]="false"
+  [resizable]="false"
+  [closable]="!isLoading"
+  [dismissableMask]="!isLoading"
+  (onHide)="onTicketDialogHide()">
+
+  <form (ngSubmit)="submitTicketForm()" autocomplete="off">
+    <div class="mb-3">
+      <label>Caller Name or ID</label>
+      <input
+        type="text"
+        pInputText
+        [(ngModel)]="ticketForm.caller_id"
+        name="caller_id"
+        required
+        class="block w-full px-4 py-2 rounded-xl border border-gray-300 mb-2" />
+    </div>
+
+    <div class="mb-3">
+      <label>Short Description</label>
+      <input
+        type="text"
+        pInputText
+        [(ngModel)]="ticketForm.short_description"
+        name="short_description"
+        required
+        class="block w-full px-4 py-2 rounded-xl border border-gray-300 mb-2" />
+    </div>
+
+    <div class="mb-3">
+      <label>Description</label>
+      <input
+        type="text"
+        pInputText
+        [(ngModel)]="ticketForm.description"
+        name="description"
+        required
+        class="block w-full px-4 py-2 rounded-xl border border-gray-300 mb-2" />
+    </div>
+
+    <div class="mb-3">
+      <label>Category</label>
+      <p-dropdown
+        [(ngModel)]="ticketForm.category"
+        [options]="categories"
+        optionLabel="label"
+        optionValue="label"
+        placeholder="Select a Category"
+        (onChange)="onCategoryChange()"
+        name="category"
+        [filter]="true"
+        filterBy="label"
+        [showClear]="true"
+        [appendTo]="'body'"
+        styleClass="w-full">
+      </p-dropdown>
+    </div>
+
+    <div class="mb-3">
+      <label>Subcategory</label>
+      <p-dropdown
+        [(ngModel)]="ticketForm.subcategory"
+        [options]="filteredSubcategories"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Select a Subcategory"
+        name="subcategory"
+        [filter]="true"
+        filterBy="label"
+        [showClear]="true"
+        [appendTo]="'body'"
+        styleClass="w-full">
+      </p-dropdown>
+    </div>
+
+    <div *ngIf="ticketFormError" class="text-red-500 mb-2">
+      {{ ticketFormError }}
+    </div>
+
+    <div class="flex gap-3 mt-2">
+      <button type="submit" pButton class="p-button-primary" [disabled]="isLoading">
+        {{ isLoading ? 'Submitting...' : 'Submit' }}
+      </button>
+      <button
+        type="button"
+        pButton
+        class="p-button-secondary"
+        (click)="cancelTicketForm()"
+        [disabled]="isLoading">
+        Cancel
+      </button>
+    </div>
+  </form>
+</p-dialog>

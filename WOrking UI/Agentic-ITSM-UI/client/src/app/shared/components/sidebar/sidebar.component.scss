@@ -1,0 +1,76 @@
+.sidebar-header {
+  display: flex;
+  justify-content: center;
+
+  img {
+    width: 200px;
+  }
+}
+
+.sidebar {
+  ul {
+    display: flex;
+    flex-direction: column;
+    height: calc(100% - 100px);
+
+    .nav-menu {
+      overflow-y: auto;
+      flex-grow: 1;
+    }
+
+    li {
+      a {
+        width: 100%;
+        display: flex;
+        text-decoration: none;
+        color: #fff;
+      }
+
+      a.is-active {
+        background-color: #1e4fb5;
+      }
+    }
+  }
+}
+
+::ng-deep {
+  .p-sidebar {
+    position: unset;
+    width: auto;
+    height: auto;
+    background: none;
+    box-shadow: none;
+  }
+}
+
+.hidden {
+  display: none;
+}
+
+.fadein {
+  animation: fadein 0.5s forwards;
+}
+
+.fadeout {
+  animation: fadeout 0.5s forwards;
+}
+
+@keyframes fadein {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fadeout {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}

@@ -1,0 +1,14 @@
+<p-toast></p-toast>
+<div *ngIf="!isUserLoggedIn">
+    <router-outlet />
+</div>
+<div *ngIf="isUserLoggedIn" class="flex layout-height">
+    <app-sidebar></app-sidebar>
+    <div class="flex-grow flex flex-col w-4/5">
+        <main class="flex-grow overflow-y-auto p-6">
+            <router-outlet />
+        </main>
+    </div>
+    <app-footer ></app-footer>
+</div>
+<p-confirmDialog [style]="{ width: '450px' }" />

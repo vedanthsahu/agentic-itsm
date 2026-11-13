@@ -1,0 +1,48 @@
+.p-dialog, .p-dialog-content {
+  background: #ffffff !important;
+  color: #495057 !important;
+  padding: 0 1.5rem 2rem 1.5rem !important;
+}
+
+input[pInputText],
+.p-inputtext,
+.p-dropdown,
+.p-calendar,
+.p-multiSelect {
+  width: 100% !important;
+  min-height: 2.5rem;
+  font-size: 1rem;
+  margin-bottom: 5px;
+  border-radius: 6px;
+  border: 1px solid #d1d5db;
+  background: #fff;
+  padding: 0.5rem 0.75rem;
+  box-sizing: border-box;
+  transition: border-color 0.2s;
+  &:focus {
+    border-color: #1976d2 !important;
+    outline: none;
+  }
+  &[readonly],&[disabled]{
+    background: #f3f4f6;
+    color: #888;
+    cursor: not-allowed;
+  }
+}
+
+::ng-deep.p-input,
+::ng-deep.p-dropdown,
+::ng-deep.p-calendar,
+::ng-deep.p-multiSelect {
+  width: 100% !important;
+}
+
+input[disabled],
+::ng-deep .p-disabled,
+::ng-deep .p-dropdown.p-disabled,
+::ng-deep .p-inputtext:disabled,
+::ng-deep .p-calendar.p-disabled {
+  opacity: 0.6 !important;
+  border-color: #d1d5db !important;
+  color: #363636 !important;
+}

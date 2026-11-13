@@ -1,0 +1,23 @@
+<div class="header flex items-center justify-between w-4/5 mb-2 pr-3">
+  <!-- Left: Title -->
+  <div class="text-2xl font-semibold">
+    {{ title }}
+  </div>
+
+  <!-- Right: Profile -->
+  <div class="flex items-center gap-4">
+    <div class="flex items-center bg-gray-100 px-2 py-0 justify-end rounded-3xl">
+      <i class="pi pi-user text-xl" style="color:#1e4fb5"></i>
+      <div class="top-80">
+        <p class="font-semibold pl-2  cursor-pointer select-none" (click)="menu.toggle($event)" style="color:#1e4fb5">
+          {{user.first_name +' '+
+          user.last_name}}</p>
+        <p-menu #menu [model]="items" [popup]="true" appendTo="body"></p-menu>
+      </div>
+    </div>
+    <div>
+      <p class="font-bold pl-2  cursor-pointer select-none" style="color:#1e4fb5" 
+      >{{ user.tenant_id | uppercase}}</p>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,118 @@
+<!-- Page Heading -->
+<app-header class="" [title]="'File Uploader'"></app-header>
+<div class="p-6">
+  <!-- <h1 class="text-2xl font-semibold mb-2 text-gray-900">File Uploader</h1> -->
+
+  <div *ngIf="hasPermission('upload_document')">
+    <!-- Description Text -->
+    <p class="text-gray-700 mb-6 mt-8">
+      <!-- Please upload documents in <strong>PDF, Excel, or CSV</strong> format. -->
+      Please upload documents.
+    </p>
+
+    <!-- Upload Box -->
+    <div class="bg-gray-100 rounded-md flex items-center justify-around p-10 mb-3 text-center border border-dashed border-gray-300"
+      style="margin-top: 2%; padding: 4.5rem;">
+      <div>
+        <p class="text-gray-600 mb-4">Click on "Browse Files".</p>
+
+        <!-- Hidden File Input -->
+        <input type="file" #fileInput class="hidden" (change)="onFileSelected($event)" multiple
+          accept=".pdf,.csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+
+        <!-- Browse Button -->
+        <button type="button" (click)="fileInputRef.nativeElement.click()"
+          class="bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 px-6 rounded shadow-md transition duration-150">
+          Browse Files
+        </button>
+      </div>
+
+      <!-- url section -->
+      <div class="flex flex-col items-start ml-6">
+        <label for="documentUrl" class="text-gray-600 mb-4 font-medium">Enter Document URL:</label>
+        <input type="text" id="documentUrl" [(ngModel)]="documentUrl"
+          class="w-[170%] px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-400"
+          placeholder="Enter the URL" />
+        <button type="button" (click)="onUrlUpload()"
+          class="bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 px-6 rounded shadow-md transition duration-150 mt-4">
+          Upload
+        </button>
+      </div>
+    </div>
+
+
+    <!-- Selected Files List -->
+    <div>
+      <div *ngIf="selectedFiles.length > 0" class="mt-6 mb-3 text-sm text-gray-800">
+        <p class="font-medium mb-2">Selected Files:</p>
+        <ul class="space-y-1">
+          <li *ngFor="let file of selectedFiles; let i = index"
+            class="flex items-center justify-between bg-white border p-2 rounded shadow-sm">
+            <span>{{ file.name }}</span>
+            <p-dropdown [options]="documentCategories" [(ngModel)]="selectedCategory[i]" [style]="{'width':'200px'}"
+              placeholder="Select Category" />
+            <i class="pi pi-times text-red-500 hover:text-red-700 cursor-pointer text-base" (click)="removeFile(i)"
+              title="Remove"></i>
+          </li>
+        </ul>
+
+        <!-- Upload Button -->
+        <button type="button" (click)="uploadFiles()"
+          class="mt-4 bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 px-6 rounded shadow-md transition duration-150">
+          Upload Files
+        </button>
+        <div *ngIf="uploadSuccess" class="text-green-600 mt-2">
+          ✅ Document uploaded successfully.
+        </div>
+      </div>
+      <p-toast></p-toast>
+    </div>
+  </div>
+  <!-- <div *ngIf="uploading" class="flex justify-center mt-4">
+        <svg class="animate-spin h-8 w-8 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor"
+            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z">
+          </path>
+        </svg>
+  </div>
+  <p-progressSpinner *ngIf="uploading" styleClass="w-6rem h-6rem" strokeWidth="4"></p-progressSpinner> -->
+
+  <div *ngIf="hasPermission('view_document')">
+    <div class="font-semibold" style="font-size: 1.1rem; padding-bottom: 1%;">Documents</div>
+    <div class="overflow-hidden rounded-2xl shadow-lg border border-gray-200 bg-white"
+      style="overflow:scroll; height: 230px;">
+      <table class="min-w-full divide-y divide-gray-200">
+        <thead class="bg-gray-50">
+          <tr>
+            <th scope="col" class="px-6 py-4 text-left text-sm font-semibold text-gray-700">Document Name</th>
+            <th scope="col" class="px-6 py-4 text-left text-sm font-semibold text-gray-700">Document Category</th>
+            <th scope="col" class="px-6 py-4 text-left text-sm font-semibold text-gray-700">Created Date</th>
+            <th scope="col" class="px-6 py-4 text-left text-sm font-semibold text-gray-700">Download</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100 bg-white">
+          <tr *ngFor="let data of documentsInfo" class="hover:bg-gray-50 transition duration-150">
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{data.fileName}}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{data.category}}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{data.createdTime}}</td>
+            <!-- <td (click)="this.downloadDocument(data.fileId)" class="px-6 py-4 whitespace-nowrap text-sm text-gray-900" style="padding-left: 5%;">
+            <i class="pi pi-download mr-2 text-sm"></i>
+          </td> -->
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900" style="padding-left: 5%;">
+              <button pButton type="button"
+                class="p-button-text p-button-sm p-button-rounded text-blue-600 hover:text-blue-800"
+                (click)="downloadDocument(data.fileId)" pTooltip="Download" tooltipPosition="top">
+                <i class="pi pi-download"></i>
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div *ngIf="uploading" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+  <p-progressSpinner strokeWidth="4" styleClass="w-10 h-10"></p-progressSpinner>
+</div>

@@ -1,0 +1,98 @@
+.form-input-field {
+  position: relative;
+}
+
+.error-msg-wrapper {
+  position: absolute;
+  bottom: -20px;
+  left: 0;
+  width: 100%;
+  min-height: 20px;
+  .error-msg {
+    color: #ff3333;
+    font-size: 11px;
+  }
+}
+
+.hidden {
+  visibility: hidden;
+}
+
+a {
+  color: #3064d2;
+  cursor: pointer;
+  text-align: right;
+}
+.form-input-fields,
+.form-input-field,
+input {
+  width: 100%;
+}
+.text {
+  font-size: 30px;
+  color: #3064d2;
+  // padding-left: 3px;;
+  font-weight: 600;
+  margin-top: -5px;
+  //margin:3px;
+  padding-bottom: 10px;
+  //margin-bottom: 20px;
+}
+
+.form-input-field {
+  margin-bottom: 25px;
+  padding-top: 12px;
+  input {
+    border: 1px solid #3064d2;
+  }
+  label {
+    color: #3064d2;
+    font-weight: 500;
+  }
+}
+
+.form-input-field p-dropdown{
+  width: 100%;
+}
+
+.form-input-field ::ng-deep .p-dropdown{
+  width: 100% !important
+}
+
+.login-form-buttons {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 20px;
+
+  .button-login {
+    width: 100%;
+    margin-top: 0px;
+    text-align: center;
+    height: 35px;
+    border-radius: 3px;
+    color: #fff;
+    background-color: #1e4fb5;
+    cursor: pointer;
+    border: 1px solid #1e4fb5;
+  }
+}
+
+.register {
+  text-align: center;
+  color: #cdcdcd;
+}
+
+.button-sso-login {
+ width: -webkit-fill-available;
+ padding: 5px;
+ margin-top: 10px;
+ text-align: center;
+ display: flex;
+ justify-content: center;
+ align-items: center;
+ cursor: pointer;
+ 
+ span {
+  padding-left: 5px;
+ }
+}

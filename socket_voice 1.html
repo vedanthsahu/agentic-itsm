@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agentic ITSM AI Agent (Socket.IO)</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; background-color: #f0f2f5; }
+        .container { background-color: white; padding: 30px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h1 { text-align: center; color: #1a1a1a; margin-bottom: 10px; }
+        .subtitle { text-align: center; color: #666; font-size: 14px; margin-bottom: 20px; }
+        .status-bar { display: flex; align-items: center; justify-content: center; margin: 20px 0; padding: 10px; border-radius: 8px; font-weight: bold; transition: all 0.3s; }
+        .status-idle { background-color: #e4e6eb; color: #555; }
+        .status-listening { background-color: #e7f3ff; color: #1877f2; border: 1px solid #1877f2; }
+        .status-thinking { background-color: #fff3e0; color: #ff9800; border: 1px solid #ff9800; }
+        .status-speaking { background-color: #edf7ed; color: #2e7d32; border: 1px solid #2e7d32; }
+        .status-connected { background-color: #edf7ed; color: #2e7d32; border: 1px solid #2e7d32; }
+        .status-error { background-color: #fdecea; color: #c62828; }
+        .indicator { height: 12px; width: 12px; border-radius: 50%; margin-right: 10px; }
+        .connection-info { background-color: #e9ecef; padding: 15px; border-radius: 8px; margin: 15px 0; font-size: 13px; }
+        .connection-info div { margin: 5px 0; }
+        .connection-info strong { color: #495057; }
+        .connection-info span { color: #6c757d; font-family: monospace; }
+        #chat-log { height: 400px; overflow-y: auto; border: 1px solid #ddd; padding: 20px; border-radius: 10px; background-color: #fafafa; display: flex; flex-direction: column; gap: 10px; }
+        .message { padding: 10px 15px; border-radius: 15px; max-width: 80%; line-height: 1.4; animation: fadeIn 0.3s ease-in; word-wrap: break-word; }
+        .user-message { align-self: flex-end; background-color: #1877f2; color: white; border-bottom-right-radius: 2px; }
+        .ai-message { align-self: flex-start; background-color: #e4e6eb; color: black; border-bottom-left-radius: 2px; }
+        .system-message { align-self: center; font-size: 0.85em; color: #65676b; font-style: italic; background: none; text-align: center; }
+        .controls { margin-top: 20px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        button { padding: 15px; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; transition: all 0.2s; }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        #connectBtn { background-color: #1877f2; color: white; }
+        #disconnectBtn { background-color: #dc3545; color: white; }
+        #listenBtn { background-color: #28a745; color: white; }
+        #stopListenBtn { background-color: #ffc107; color: #000; }
+        #endConversationBtn { background-color: #6c757d; color: white; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+        .pulsing { animation: pulse 1.5s infinite ease-in-out; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎤 Agentic ITSM AI Agent</h1>
+        <div class="subtitle">Socket.IO with Room Support & Voice Recognition</div>
+        <div id="statusBar" class="status-bar status-idle">
+            <div id="indicator" class="indicator" style="background-color: #aaa;"></div>
+            <span id="statusText">Ready to connect</span>
+        </div>
+        <div class="connection-info">
+            <div><strong>User Email:</strong> <span id="userEmailDisplay"></span></div>
+            <div><strong>Session ID:</strong> <span id="sessionIdDisplay"></span></div>
+            <div><strong>Socket ID:</strong> <span id="socketIdDisplay"></span></div>
+            <div><strong>Server URL:</strong> <span id="serverUrlDisplay"></span></div>
+        </div>
+        <div id="chat-log"><div class="system-message">💡 Click "Connect", then "Start Listening" to begin. Open browser console (F12) for debug logs.</div></div>
+        <div class="controls">
+            <button id="connectBtn">Connect to Server</button>
+            <button id="disconnectBtn" disabled>Disconnect</button>
+            <button id="listenBtn" disabled>🎤 Start Listening</button>
+            <button id="stopListenBtn" disabled>🛑 Stop Listening</button>
+            <button id="endConversationBtn" disabled>🔚 End Conversation</button>
+        </div>
+        <audio id="audioPlayer" style="display:none;"></audio>
+    </div>
+
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <script>
+        const SERVER_URL = 'http://localhost:8000';
+        const TEST_USER_EMAIL = 'user_' + Math.random().toString(36).substring(2, 9) + '@example.com';
+
+        const dom = {
+            connectBtn: document.getElementById('connectBtn'),
+            disconnectBtn: document.getElementById('disconnectBtn'),
+            listenBtn: document.getElementById('listenBtn'),
+            stopListenBtn: document.getElementById('stopListenBtn'),
+            endConversationBtn: document.getElementById('endConversationBtn'),
+            statusBar: document.getElementById('statusBar'),
+            statusText: document.getElementById('statusText'),
+            indicator: document.getElementById('indicator'),
+            chatLog: document.getElementById('chat-log'),
+            audioPlayer: document.getElementById('audioPlayer'),
+            userEmailDisplay: document.getElementById('userEmailDisplay'),
+            sessionIdDisplay: document.getElementById('sessionIdDisplay'),
+            socketIdDisplay: document.getElementById('socketIdDisplay'),
+            serverUrlDisplay: document.getElementById('serverUrlDisplay'),
+        };
+
+        let state = {
+            socket: null, 
+            mediaRecorder: null, 
+            mediaStream: null,
+            audioContext: null,
+            audioWorkletNode: null,
+            isListening: false, 
+            isProcessing: false,
+            isPlayingAudio: false,
+            audioQueue: [],
+            inConversation: false,
+            audioChunkCount: 0
+        };
+
+        dom.userEmailDisplay.textContent = TEST_USER_EMAIL;
+        dom.serverUrlDisplay.textContent = SERVER_URL;
+
+        function updateStatus(status, message) {
+            dom.statusText.textContent = message;
+            dom.statusBar.className = 'status-bar';
+            dom.indicator.classList.remove('pulsing');
+            dom.statusBar.classList.add(`status-${status}`);
+            if (['listening', 'thinking'].includes(status)) dom.indicator.classList.add('pulsing');
+        }
+        
+        function addMessageToLog(type, text) {
+            const div = document.createElement('div');
+            div.className = `message ${type}-message`;
+            div.textContent = text;
+            dom.chatLog.appendChild(div);
+            dom.chatLog.scrollTop = dom.chatLog.scrollHeight;
+            return div;
+        }
+
+        async function startAudioListening() {
+            if (!state.socket?.connected) {
+                console.error('[FRONTEND] Not connected to server');
+                return addMessageToLog('system', '❌ Not connected.');
+            }
+            if (state.isListening) {
+                console.warn('[FRONTEND] Already listening');
+                return;
+            }
+
+            try {
+                console.log('[FRONTEND] Requesting microphone access...');
+                addMessageToLog('system', '🎤 Requesting microphone...');
+                
+                state.mediaStream = await navigator.mediaDevices.getUserMedia({ 
+                    audio: { 
+                        channelCount: 1, 
+                        sampleRate: 16000, 
+                        echoCancellation: true,
+                        noiseSuppression: true,
+                        autoGainControl: true
+                    } 
+                });
+                
+                console.log('[FRONTEND] Microphone access granted');
+                console.log('[FRONTEND] Creating AudioContext...');
+                
+                // Create AudioContext for PCM16 conversion
+                state.audioContext = new (window.AudioContext || window.webkitAudioContext)({
+                    sampleRate: 16000
+                });
+                
+                // Create MediaStreamAudioSourceNode
+                const source = state.audioContext.createMediaStreamSource(state.mediaStream);
+                
+                // Create ScriptProcessorNode for PCM16 conversion (deprecated but widely supported)
+                const bufferSize = 4096;
+                const processor = state.audioContext.createScriptProcessor(bufferSize, 1, 1);
+                
+                state.audioChunkCount = 0;
+                
+                processor.onaudioprocess = (e) => {
+                    if (!state.isListening) return;
+                    
+                    const inputData = e.inputBuffer.getChannelData(0);
+                    const samples = inputData.length;
+                    
+                    // Convert float32 to PCM16
+                    const pcm16Buffer = new Int16Array(samples);
+                    for (let i = 0; i < samples; i++) {
+                        // Clamp to [-1, 1] and convert to 16-bit integer
+                        const s = Math.max(-1, Math.min(1, inputData[i]));
+                        pcm16Buffer[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+                    }
+                    
+                    // Send PCM16 data to server
+                    state.audioChunkCount++;
+                    console.log(`[FRONTEND] Sending PCM16 chunk #${state.audioChunkCount}, size: ${pcm16Buffer.byteLength} bytes`);
+                    state.socket.emit('audio_data', pcm16Buffer.buffer);
+                };
+                
+                // Connect source to processor to destination
+                source.connect(processor);
+                processor.connect(state.audioContext.destination);
+                
+                console.log('[FRONTEND] AudioContext setup complete, streaming PCM16 audio');
+                
+                state.isListening = true;
+                state.inConversation = true;
+                
+                // Tell server to start the continuous listening loop
+                console.log('[FRONTEND] Emitting start_listening to server...');
+                state.socket.emit('start_listening');
+                
+                updateStatus('listening', '🎤 Listening... speak now!');
+                addMessageToLog('system', '🎤 Microphone active - continuous conversation mode');
+                
+                dom.listenBtn.disabled = true;
+                dom.stopListenBtn.disabled = false;
+                dom.endConversationBtn.disabled = false;
+                
+                console.log('[FRONTEND] Audio listening started successfully');
+                
+            } catch (error) {
+                console.error('[FRONTEND] Error starting audio:', error);
+                addMessageToLog('system', `❌ Microphone error: ${error.message}`);
+            }
+        }
+
+        function stopAudioListening() {
+            console.log('[FRONTEND] Stopping audio listening...');
+            
+            if (!state.isListening) {
+                console.warn('[FRONTEND] Not listening, nothing to stop');
+                return;
+            }
+            
+            // Stop AudioContext
+            if (state.audioContext && state.audioContext.state !== 'closed') {
+                console.log('[FRONTEND] Closing AudioContext...');
+                state.audioContext.close();
+            }
+            
+            // Stop all media tracks
+            if (state.mediaStream) {
+                console.log('[FRONTEND] Stopping media stream tracks...');
+                state.mediaStream.getTracks().forEach(track => {
+                    console.log('[FRONTEND] Stopping track:', track.kind);
+                    track.stop();
+                });
+            }
+            
+            // Tell server to stop listening
+            if (state.socket) {
+                console.log('[FRONTEND] Emitting stop_listening to server...');
+                state.socket.emit('stop_listening');
+            }
+            
+            state.audioContext = null;
+            state.mediaStream = null;
+            state.isListening = false;
+            state.inConversation = false;
+            
+            updateStatus('connected', 'Connected');
+            addMessageToLog('system', '🛑 Microphone stopped');
+            
+            dom.listenBtn.disabled = false;
+            dom.stopListenBtn.disabled = true;
+            dom.endConversationBtn.disabled = true;
+            
+            console.log('[FRONTEND] Audio listening stopped, sent', state.audioChunkCount, 'chunks total');
+        }
+        
+        function endConversation() {
+            console.log('[FRONTEND] Ending conversation...');
+            stopAudioListening();
+        }
+        
+        function playAudioFromQueue() {
+            if (state.isPlayingAudio || state.audioQueue.length === 0) return;
+            
+            console.log('[FRONTEND] Playing audio from queue, queue length:', state.audioQueue.length);
+            state.isPlayingAudio = true;
+            updateStatus('speaking', '🔊 AI Speaking...');
+            
+            const audioBlob = state.audioQueue.shift();
+            const audioUrl = URL.createObjectURL(audioBlob);
+            dom.audioPlayer.src = audioUrl;
+            dom.audioPlayer.play();
+            
+            dom.audioPlayer.onended = () => {
+                console.log('[FRONTEND] Audio playback ended');
+                URL.revokeObjectURL(audioUrl);
+                state.isPlayingAudio = false;
+                
+                // If more audio in queue, play it
+                if (state.audioQueue.length > 0) {
+                    playAudioFromQueue();
+                } else if (state.isListening) {
+                    // No more audio and still in conversation
+                    updateStatus('listening', '🎤 Listening... your turn!');
+                }
+            };
+        }
+
+        function connectToRoom() {
+            if (state.socket) {
+                console.warn('[FRONTEND] Already connected');
+                return;
+            }
+            
+            console.log('[FRONTEND] Connecting to server:', SERVER_URL);
+            updateStatus('idle', 'Connecting...');
+            
+            state.socket = io(SERVER_URL, { 
+                path: '/socket.io', 
+                transports: ['websocket'],
+                auth: {
+                    user_email: TEST_USER_EMAIL,
+                    session_id: 'session_' + Math.random().toString(36).substring(2, 9)
+                }
+            });
+
+            state.socket.on('connect', () => {
+                console.log('[FRONTEND] Connected! Socket ID:', state.socket.id);
+                dom.socketIdDisplay.textContent = state.socket.id;
+                addMessageToLog('system', `✓ Connected to server`);
+            });
+
+            state.socket.on('connected', (data) => {
+                console.log('[FRONTEND] Received connected event:', data);
+                dom.sessionIdDisplay.textContent = data.session_id;
+                updateStatus('connected', 'Connected');
+                dom.connectBtn.disabled = true;
+                dom.disconnectBtn.disabled = false;
+                dom.listenBtn.disabled = false;
+                addMessageToLog('system', `✓ Session established`);
+            });
+
+            state.socket.on('user_question', (data) => {
+                console.log('[FRONTEND] Received user_question:', data);
+                addMessageToLog('user', data.data);
+                state.isProcessing = true;
+                updateStatus('thinking', '🤔 AI Thinking...');
+            });
+
+            state.socket.on('answer_text', (data) => {
+                console.log('[FRONTEND] Received answer_text:', data);
+                addMessageToLog('ai', data.data);
+                state.isProcessing = false;
+            });
+
+            state.socket.on('tts_info', (data) => {
+                console.log('[FRONTEND] Received tts_info:', data);
+                // Store sample rate for audio playback if needed
+                state.ttsSampleRate = data.sample_rate || 24000;
+            });
+
+            state.socket.on('tts_started', () => {
+                console.log('[FRONTEND] Received tts_started');
+                addMessageToLog('system', '🔊 Generating speech...');
+            });
+
+            state.socket.on('audio_chunk', (chunk) => {
+                console.log('[FRONTEND] Received audio_chunk, size:', chunk.byteLength || chunk.length, 'bytes');
+                // Backend sends WAV format audio
+                const blob = new Blob([chunk], { type: 'audio/wav' });
+                state.audioQueue.push(blob);
+            });
+
+            state.socket.on('tts_finished', () => {
+                console.log('[FRONTEND] Received tts_finished');
+                addMessageToLog('system', '🔊 Playing AI response...');
+                playAudioFromQueue();
+            });
+            
+            state.socket.on('listening_ready', () => {
+                console.log('[FRONTEND] Received listening_ready');
+                if (state.isListening && state.inConversation) {
+                    updateStatus('listening', '🎤 Listening... your turn!');
+                    addMessageToLog('system', '👂 Ready for your next question');
+                }
+            });
+            
+            state.socket.on('error', (data) => {
+                console.error('[FRONTEND] Received error:', data);
+                updateStatus('error', 'Error'); 
+                addMessageToLog('system', `❌ Error: ${data.message}`); 
+            });
+            
+            state.socket.on('disconnect', () => {
+                console.log('[FRONTEND] Disconnected from server');
+                addMessageToLog('system', `❌ Disconnected`);
+                stopAudioListening();
+                updateStatus('idle', 'Disconnected');
+                state.socket = null;
+                dom.connectBtn.disabled = false;
+                dom.disconnectBtn.disabled = true;
+                dom.listenBtn.disabled = true;
+                dom.stopListenBtn.disabled = true;
+                dom.endConversationBtn.disabled = true;
+            });
+        }
+
+        function disconnectFromRoom() {
+            console.log('[FRONTEND] Disconnecting...');
+            stopAudioListening();
+            if (state.socket) state.socket.disconnect();
+        }
+
+        dom.connectBtn.addEventListener('click', connectToRoom);
+        dom.disconnectBtn.addEventListener('click', disconnectFromRoom);
+        dom.listenBtn.addEventListener('click', startAudioListening);
+        dom.stopListenBtn.addEventListener('click', stopAudioListening);
+        dom.endConversationBtn.addEventListener('click', endConversation);
+        
+        console.log('[FRONTEND] Page loaded, ready to connect');
+    </script>
+</body>
+</html>

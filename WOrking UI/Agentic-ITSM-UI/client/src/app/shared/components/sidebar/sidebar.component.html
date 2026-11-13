@@ -1,0 +1,76 @@
+<p-sidebar class="flex h-full" [(visible)]="sidebarVisible" [modal]="false" [dismissible]="false"
+  [closeOnEscape]="false">
+  <ng-template pTemplate="headless">
+    <div class="sidebar w-64 bg-gray-800 text-white h-full">
+      <div class="mt-3 p-3">
+        <img src="/assets/brand-white.svg" alt="Your Logo" />
+      </div>
+      <ul class="py-4 px-0 list-none mb-0 nav-list">
+        <div class="nav-menu">
+          <li *ngIf="permissions.new_chat">
+            <a class="hover:bg-gray-700 p-3 pl-5 flex items-center transition duration-300 ease-in-out p-ripple"
+              [routerLink]="'/dashboard'" routerLinkActive="is-active">
+              <i class="pi pi-send mr-2 text-sm"></i>
+              <span class="text-sm font-medium">New Chat</span></a>
+          </li>
+          <li *ngIf="permissions.upload_docs">
+            <a class="hover:bg-gray-700 p-3 pl-5 flex items-center transition duration-300 ease-in-out p-ripple"
+              [routerLink]="'/upload'" routerLinkActive="is-active">
+              <i class="pi pi-cloud-upload mr-2 text-sm"></i>
+              <span class="text-sm font-medium">Knowledge Base</span></a>
+          </li>
+          <li *ngIf="permissions.voice_support">
+            <a class="hover:bg-gray-700 p-3 pl-5 flex items-center transition duration-300 ease-in-out p-ripple"
+              [routerLink]="'/voice'" routerLinkActive="is-active">
+              <i class="pi pi-microphone mr-2 text-sm"></i>
+              <span class="text-sm font-medium">Voice Support</span></a>
+          </li>
+           <li *ngIf="permissions.service_now_live">
+            <a class="hover:bg-gray-700 p-3 pl-5 flex items-center transition duration-300 ease-in-out p-ripple"
+              [routerLink]="'/servicenow-live'" routerLinkActive="is-active">
+              <i class="pi pi-ticket mr-2 text-sm"></i>
+              <span class="text-sm font-medium">Service Now Live</span></a>
+          </li>
+          <li *ngIf="permissions.service_now_offline">
+            <a class="hover:bg-gray-700 p-3 pl-5 flex items-center transition duration-300 ease-in-out p-ripple"
+              [routerLink]="'/servicenow-offline'" routerLinkActive="is-active">
+              <i class="pi pi-ticket mr-2 text-sm"></i>
+              <span class="text-sm font-medium">Service Now Offline</span></a>
+          </li>
+           <li *ngIf="permissions.mortgage_chat_bot">
+            <a class="hover:bg-gray-700 p-3 pl-5 flex items-center transition duration-300 ease-in-out p-ripple"
+              [routerLink]="'/mortgage'" routerLinkActive="is-active">
+              <i class="pi pi-home mr-2 text-sm"></i>
+              <span class="text-sm font-medium">Mortgage</span></a>
+          </li>
+        </div>
+        <li *ngIf="permissions.super_admin">
+          <a class="hover:bg-gray-700 p-3 pl-5 transition duration-300 ease-in-out p-ripple" routerLink="/superadmin"
+            routerLinkActive="is-active">
+            <div class="flex items-center">
+              <i class="pi pi-user mr-2 text-sm"></i>
+              <span class="text-sm font-medium">Super Admin</span>
+            </div>
+          </a>
+        </li>
+        <li *ngIf="permissions.tenant_admin">
+          <a class="hover:bg-gray-700 p-3 pl-5 transition duration-300 ease-in-out p-ripple" routerLink="/admin"
+            routerLinkActive="is-active">
+            <div class="flex items-center">
+              <i class="pi pi-user mr-2 text-sm"></i>
+              <span class="text-sm font-medium">Tenant Admin</span>
+            </div>
+          </a>
+        </li>
+        <li class="cursor-pointer" (click)="logout()">
+          <a class="hover:bg-gray-700 p-3 pl-5 transition duration-300 ease-in-out p-ripple">
+            <div class="flex items-center">
+              <i class="pi pi-sign-in text-sm mr-2"></i>
+              <span class="text-sm font-medium">Logout</span>
+            </div>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </ng-template>
+</p-sidebar>

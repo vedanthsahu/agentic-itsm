@@ -1,0 +1,39 @@
+.auth {
+  margin: 0;
+  height: 100vh;
+  .header {
+    background-color: #9c9c9d33;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 0px 8px 1px #ffffff66;
+    img {
+      opacity: 0.9;
+      margin-left: 30px;
+    }
+  }
+  .bg-img {
+    width: 100%;
+    position: fixed;
+    z-index: -1;
+    object-fit: cover;
+    height: 100vh;
+  }
+  .backdrop {
+    position: fixed;
+    height: 100vh;
+    width: 100%;
+    background-color: #00000099;
+  }
+}
+
+.auth-card {
+  position: relative;
+  width: 500px;
+  top: 18px;
+  padding: 30px 70px;
+  height: 550px;
+  background-color: #9c9c9d33;
+  box-shadow: 0 0px 8px 1px #ffffff66;
+  backdrop-filter: blur(6px);
+  border-radius: 5px;
+  margin: auto;
+}

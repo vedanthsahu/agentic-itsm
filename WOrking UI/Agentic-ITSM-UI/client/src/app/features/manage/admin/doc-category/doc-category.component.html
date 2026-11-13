@@ -1,0 +1,19 @@
+<div class="doccategory">
+    <div class="toolbar">
+          <app-app-filter
+        [canCreate]="true"
+        (add)="addDialog()"
+    ></app-app-filter>
+    </div>
+     <app-table 
+        [data]="tableData" 
+        [cols]="tableCols" 
+        [canView]="true" 
+        [canEdit]="true" 
+        [canDelete]="true"
+        [canView]="false"
+        (editRow)="editDialog($event)" 
+        (deleteRow)="deleteCategory($event)"
+        [showCheckbox]="true">
+    </app-table>
+</div>

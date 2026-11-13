@@ -1,0 +1,26 @@
+{
+  "name": "agentic-itsm",
+  "version": "1.0.0",
+  "description": "",
+  "homepage": "https://github.com/vedanthsahu/agentic-itsm#readme",
+  "bugs": {
+    "url": "https://github.com/vedanthsahu/agentic-itsm/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vedanthsahu/agentic-itsm.git"
+  },
+  "license": "ISC",
+  "author": "",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "install:server": "cd server && npm install",
+    "install:client": "cd client && npm install",
+    "build:server": "cd server && npm run build",
+    "build:client": "cd client && npm run build:prod",
+    "start:server": "cd server && npm run start",
+    "start:client": "cd client && npm run start"
+  }
+}

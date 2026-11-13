@@ -1,0 +1,46 @@
+<div class="flex justify-between pb-5" [formGroup]="formGroup">
+  <div class="flex space-x-4">
+    <div class="flex-row">
+    </div>
+
+    <div class="flex-row" *ngIf="hasDateSearchControls">
+      <p-calendar
+        [iconDisplay]="'input'"
+        formControlName="startDate"
+        placeholder="Start Date"
+        [showIcon]="true"
+        inputId="icondisplay"
+      />
+    </div>
+    <div class="flex-row" *ngIf="hasDateSearchControls">
+      <p-calendar
+        [iconDisplay]="'input'"
+        formControlName="endDate"
+        placeholder="End Date"
+        [showIcon]="true"
+        inputId="icondisplay"
+      />
+    </div>
+    <div class="flex-row" *ngIf="hasDateSearchControls">
+      <p-button
+        label="Clear Filters"
+        [disabled]="
+          !formGroup.controls['startDate'].value &&
+          !formGroup.controls['endDate'].value
+        "
+        (click)="onClear()"
+      />
+    </div>
+  </div>
+  <div class="flex space-x-4">
+    <p-button icon="pi pi-plus" *ngIf="canCreate" (click)="openAddDialog()" />
+    <div>
+      <p-menu #menu [model]="items" [popup]="true" />
+      <p-button
+        (click)="menu.toggle($event)"
+        [disabled]="!(selectedRow$ | async)?.length"
+        icon="pi pi-download"
+      />
+    </div>
+  </div>
+</div>

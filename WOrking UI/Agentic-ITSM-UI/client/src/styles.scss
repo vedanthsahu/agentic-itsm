@@ -1,0 +1,452 @@
+/* You can add global styles to this file, and also import other style files */
+@import "tailwindcss/base";
+@import "tailwindcss/components";
+@import "tailwindcss/utilities";
+
+body {
+  margin: 0;
+  height: 100vh;
+  font-family: "Montserrat", serif;
+  font-optical-sizing: auto;
+  font-style: normal;
+}
+
+.bg-footer {
+  background-color: #1e4fb5;
+}
+
+.layout-height {
+  height: calc(100% - 51px);
+}
+
+.p-dialog {
+  .p-dialog-header {
+    padding: 1rem !important;
+    border-bottom: 1px solid #dee2e6 !important;
+  }
+
+  .p-dialog-content {
+    padding: 1.5rem 1.5rem 2rem 1.5rem !important;
+  }
+}
+
+.p-tabview .p-tabview-nav {
+  background: #ffffff;
+  border: 1px solid #dee2e6;
+  border-width: 2px 0 0px 0;
+}
+
+.p-tabview .p-tabview-nav li .p-tabview-nav-link {
+  border: solid #dee2e6;
+  border-width: 2.5px 0 0 0;
+  border-color: transparent transparent #dee2e6 transparent;
+  background: #ffffff;
+  color: #6c757d;
+  padding: 1rem;
+  font-weight: 600;
+  border-top-right-radius: 0px;
+  border-top-left-radius: 0px;
+  transition: box-shadow 0.2s;
+  margin: 0px;
+}
+
+.p-tabview .p-tabview-nav li.p-highlight .p-tabview-nav-link {
+  background: #ffffff;
+  border-color: rgb(122, 44, 172);
+  color: rgb(122, 44, 172);
+}
+
+.header-dropdown .p-dropdown:not(.p-paginator-rpp-options) {
+  width: 16rem;
+}
+ .p-multiselect {
+  width: 100%;
+}
+
+.p-dropdown-item:not(.p-highlight):not(.p-disabled).p-focus {
+  color: #ffffff;
+  background: #1e4fb5;
+}
+
+.p-dropdown-panel {
+  background: #1f2937;
+  color: #ffffff;
+}
+
+.p-dropdown-panel .p-dropdown-items .p-dropdown-item {
+  color: #ffffff;
+}
+
+.p-dropdown-panel .p-dropdown-items .p-dropdown-item.p-highlight {
+  color: #ffffff;
+  background: #1e4fb5;
+}
+
+.p-dropdown-panel
+  .p-dropdown-items
+  .p-dropdown-item:not(.p-highlight):not(.p-disabled):hover {
+  color: #ffffff;
+  background: rgb(55 65 81);
+}
+
+.p-disabled,
+.p-component:disabled {
+  .p-inputtext,
+  .p-dropdown-trigger {
+    background: #e5edf5;
+    opacity: 1;
+  }
+}
+
+/* Default button style */
+.p-button:not(.p-button-danger):not(.p-button-text):not(.p-button-outlined) {
+  color: #ffffff;
+  background: #1e4fb5;
+  border: 1px solid #1e4fb5;
+}
+
+/* Button hover effect */
+.p-button:not(.p-button-danger):not(.p-button-text):not(.p-button-outlined):not(
+    :disabled
+  ):hover {
+  background: #163b8e;
+  color: #ffffff;
+  border-color: #163b8e;
+}
+
+/* Button active/click effect */
+.p-button:not(.p-button-danger):not(.p-button-text):not(.p-button-outlined):not(
+    :disabled
+  ):active {
+  background: #001f62;
+  color: #ffffff;
+  border-color: #001f62;
+}
+
+/* Outline button style */
+.p-button.p-button-outlined {
+  background-color: transparent;
+  color: #1e4fb5;
+  border: 1px solid #1e4fb5;
+}
+
+/* Outline button hover effect */
+.p-button.p-button-outlined:not(:disabled):hover {
+  background-color: #1e4fb5;
+  color: white;
+  border-color: #1e4fb5;
+}
+
+/* Text-only button style */
+.p-button-text {
+  background-color: transparent;
+  color: #1e4fb5;
+  border-color: transparent;
+}
+
+/* Text-only button hover effect */
+.p-button-text:not(:disabled):hover {
+  background-color: transparent;
+  color: #1e4fb5;
+  border-color: transparent;
+}
+
+/* Disabled button style */
+.p-button.p-button:disabled,
+.p-button.p-button-outlined:disabled,
+.p-button.p-button-text:disabled {
+  background-color: #e5edf5;
+  border-color: #e5edf5;
+  color: #b0c1d1;
+}
+
+/* Icon-only button (rounded) style */
+.p-button.p-button-icon-only.p-button-rounded {
+  height: 26px;
+  width: 26px;
+  border-radius: 50%;
+}
+
+/* Focused button (active when clicked or in focus state) */
+.p-button:focus {
+  outline: none;
+  box-shadow: 0 0 5px rgba(30, 79, 181, 0.5);
+}
+
+/* Disabled state handling for other inputs */
+.p-disabled,
+.p-component:disabled {
+  opacity: 0.6;
+}
+
+/* Button transition for smooth hover and active effects */
+.p-button,
+.p-button-outlined,
+.p-button-text {
+  transition: background-color 0.3s, border-color 0.3s, color 0.3s;
+}
+
+.p-inputtext:disabled {
+  background: #e5edf5;
+  opacity: 1;
+}
+
+.p-tabview .p-tabview-panels {
+  padding: 0 1rem;
+}
+
+.p-tooltip {
+  white-space: normal;
+  max-width: 300px;
+  overflow-wrap: break-word;
+}
+
+.p-tooltip-large {
+  max-width: 500px;
+}
+
+.p-menu-overlay {
+  background-color: #1f2937 !important;
+  color: #ffffff;
+
+  .p-submenu-header {
+    background-color: #1f2937 !important;
+  }
+
+  li {
+    color: #ffffff;
+  }
+}
+
+.p-menuitem-text {
+  color: #ffffff !important;
+}
+
+.p-menuitem-icon {
+  color: #ffffff !important;
+}
+
+.p-menuitem-link:hover {
+  background-color: #1e4fb5 !important;
+  color: #ffffff !important;
+}
+
+/* Default checkbox box style */
+.p-checkbox .p-checkbox-box {
+  border-color: #1e4fb5 !important;
+  background-color: white !important;
+}
+
+/* Checkbox checked state */
+.p-checkbox .p-checkbox-box:checked {
+  background-color: #1e4fb5 !important;
+  border-color: #1e4fb5 !important;
+}
+
+/* Highlighted checkbox box (when it's focused or clicked) */
+.p-checkbox .p-checkbox-box.p-highlight {
+  background-color: #1e4fb5 !important;
+  border-color: #1e4fb5 !important;
+}
+
+/* Checkbox icon (check mark) when checked */
+.p-checkbox .p-checkbox-icon {
+  color: white !important;
+}
+
+/* Hover effect for checkbox box */
+.p-checkbox .p-checkbox-box:hover {
+  border-color: #6b92f3 !important;
+}
+
+/* Focus state (when the checkbox is focused) */
+.p-checkbox:focus .p-checkbox-box {
+  border-color: #2748a5 !important;
+  box-shadow: 0 0 4px rgba(30, 79, 181, 0.5);
+}
+
+/* Disabled state styles */
+.p-checkbox-disabled .p-checkbox-box {
+  border-color: #d1d1d1 !important;
+  background-color: #e5edf5 !important;
+  cursor: not-allowed !important;
+}
+
+.p-checkbox-disabled .p-checkbox-icon {
+  color: #b0c1d1 !important;
+}
+
+/* Disabled state hover effect (no effect on hover) */
+.p-checkbox-disabled .p-checkbox-box:hover {
+  border-color: #d1d1d1 !important;
+  background-color: #e5edf5 !important;
+}
+
+/* Disabled state focus effect (no effect on focus) */
+.p-checkbox-disabled:focus .p-checkbox-box {
+  border-color: #d1d1d1 !important;
+  box-shadow: none;
+}
+
+/* Checked and Focused state */
+.p-checkbox.p-focus .p-checkbox-box {
+  border-color: #1e4fb5 !important;
+  background-color: #e3efff !important;
+}
+
+/* Checkbox icon color when checked and focused */
+.p-checkbox.p-focus .p-checkbox-icon {
+  color: white !important;
+}
+
+/* Transition for smooth hover, focus, and click effects */
+.p-checkbox .p-checkbox-box {
+  transition: all 0.3s ease;
+}
+
+/* Common input field style with #1e4fb5 */
+
+/* Input text fields on focus */
+.p-inputtext:focus {
+  border-color: #1e4fb5 !important;
+  box-shadow: 0 0 4px rgba(30, 79, 181, 0.3) !important;
+}
+
+/* Input text fields on hover */
+.p-inputtext:hover {
+  border-color: #6b92f3 !important;
+}
+
+/* Dropdown input fields */
+.p-dropdown .p-dropdown-label {
+  border-color: #1e4fb5 !important;
+}
+
+.p-dropdown:focus .p-dropdown-label {
+  border-color: #1e4fb5 !important;
+  box-shadow: 0 0 4px rgba(30, 79, 181, 0.3) !important;
+}
+
+/* Calendar inputs */
+
+.p-calendar:focus .p-inputtext {
+  border-color: #1e4fb5 !important;
+  box-shadow: 0 0 4px rgba(30, 79, 181, 0.3) !important;
+}
+
+/* Multiselect inputs */
+.p-multiselect .p-inputtext {
+  border-color: #1e4fb5 !important;
+}
+
+.p-multielect:focus .p-inputtext {
+  border-color: #1e4fb5 !important;
+  box-shadow: 0 0 4px rgba(30, 79, 181, 0.3) !important;
+}
+
+/* Disabled states */
+.p-disabled .p-inputtext,
+.p-disabled .p-dropdown-label,
+.p-disabled .p-calendar .p-inputtext,
+.p-disabled .p-multiselect .p-inputtext {
+  background-color: #e5edf5 !important;
+  border-color: #d1d1d1 !important;
+  color: #b0c1d1 !important;
+}
+
+/* Disabled focus and hover states */
+.p-disabled .p-inputtext:focus,
+.p-disabled .p-dropdown:focus,
+.p-disabled .p-calendar:focus,
+.p-disabled .p-multiselect:focus {
+  box-shadow: none !important;
+  border-color: #d1d1d1 !important;
+}
+
+/* Disabled dropdown and multiselect text */
+.p-disabled .p-dropdown-label,
+.p-disabled .p-multiselect .p-inputtext {
+  color: #b0c1d1 !important;
+}
+
+/* Input and Dropdown focus on active state */
+.p-inputtext.p-focus,
+.p-dropdown.p-focus,
+.p-calendar.p-focus,
+.p-multiselect.p-focus {
+  border-color: #1e4fb5 !important;
+  box-shadow: 0 0 4px rgba(30, 79, 181, 0.3) !important;
+}
+
+/* Active state for all input elements (when focused or clicked) */
+.p-inputtext:active,
+.p-dropdown:active,
+.p-calendar:active,
+.p-multiselect:active {
+  border-color: #1e4fb5 !important;
+}
+
+/* Hover effect on input fields */
+.p-inputtext:hover,
+.p-dropdown:hover,
+.p-calendar:hover,
+.p-multiselect:hover {
+  border-color: #6b92f3 !important;
+}
+
+.search-container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 30%;
+}
+
+.search-input {
+  flex-grow: 1;
+  padding: 10px;
+  font-size: 16px;
+  width: 100%;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+}
+
+.search-btn {
+  background-color: #1e4fb5;
+  color: white;
+  padding: 12px 20px;
+  border: none;
+  border-radius: 5px;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.search-btn:hover {
+  background-color: #1e4fb5;
+}
+
+// Custom scrollbar
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #aaaaaa;
+  border-radius: 7px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #888888;
+}

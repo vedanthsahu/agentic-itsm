@@ -1,0 +1,25 @@
+<div *ngIf="show" class="feedback-box">
+  <div class="notch"></div>
+  <div class="feedback-header">
+    <p><i *ngIf="_isOthers" class="pi pi-arrow-left" (click)="_isOthers = false"></i> <span
+        [ngClass]="_isOthers ? 'pl-3' : ''"> {{ question }}</span>
+        <!-- <span *ngIf="isOptional" class="optional">(optional)</span> -->
+    </p>
+    <button class="close-btn" (click)="onClose()">×</button>
+  </div>
+
+  <div *ngIf="!_isOthers" class="feedback-options grid grid-cols-3 gap-4">
+    <button *ngFor="let option of options; let i=index; trackBy: trackByFn" (click)="onSelectOption(option, i)">
+      {{ option }}
+    </button>
+  </div>
+  <div class="relative w-full" *ngIf="_isOthers">
+    <textarea placeholder="Add specific details"
+      class="w-full h-28 p-3 pr-12 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+      [(ngModel)]="_comment"></textarea>
+    <button
+      class="absolute bottom-[1px] right-[1px] m-1 bg-blue-500 hover:bg-blue-600 text-white rounded-full p-2 flex items-center justify-center shadow">
+      <i class="pi pi-arrow-up" (click)="onSubmitFeedback()"></i>
+    </button>
+  </div>
+</div>

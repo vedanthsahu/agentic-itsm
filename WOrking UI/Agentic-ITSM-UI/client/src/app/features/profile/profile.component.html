@@ -1,0 +1,64 @@
+<app-header [title]="'Profile'"></app-header>
+<div class="container flex flex-col ml-5 mt-20 w-[95%] shadow-md rounded-md">
+    <div class="card-border p-7 rounded-t-md"></div>
+    <div class="flex items-center justify-between card-top px-5 py-2">
+        <div class="flex items-center">
+            <i class="pi pi-user text-5xl mx-8" style="color:#1e4fb5"></i>
+            <div>
+                <h3>{{user.first_name + ' '+ user.last_name}}</h3>
+                <p>{{user.user_email}}</p>
+            </div>
+        </div>
+        <p-button class="mr-10" (onClick)="toggleEdit()" [disabled]="isEditing">Edit</p-button>
+    </div>
+    <form class="flex flex-col px-8 pb-6" [formGroup]="profileForm" (ngSubmit)="onSubmit()">
+        <div class="flex w-full justify-between items-center gap-6 my-2">
+            <div class="flex flex-col w-1/2">
+                <label class="font-medium text-gray-600 ml-1" for="firstName">First Name</label>
+                <input class="w-full my-2 py-2 px-2 font-medium rounded-md border-blue-300 focus:border-none"
+                    id="firstName" type="text" placeholder="First Name" formControlName="firstName">
+            </div>
+            <div class="flex flex-col w-1/2">
+                <label class="font-medium text-gray-600 ml-1" for="lastName">Last Name</label>
+                <input
+                    class="w-full bg-white-100 my-2 py-2 px-2 font-medium rounded-md border-blue-300 focus:border-none"
+                    id="lastName" type="text" placeholder="Last Name" formControlName="lastName">
+            </div>
+        </div>
+        <div class="flex w-full justify-between items-center gap-6 my-2">
+            <div class="flex flex-col w-1/2">
+                <label class="font-medium text-gray-600 ml-1" for="userEmail">Email</label>
+                <input
+                    class="w-full bg-gray-100 my-2 py-2 px-2 font-medium rounded-md border-none focus:border-none cursor-not-allowed"
+                    id="userEmail" type="text" placeholder="User Email" formControlName="userEmail">
+            </div>
+            <div class="flex flex-col w-1/2">
+                <label class="font-medium text-gray-600 ml-1" for="userID">User ID</label>
+                <input
+                    class="w-full bg-gray-100 my-2 py-2 px-2 font-medium rounded-md border-none focus:border-none cursor-not-allowed"
+                    id="userID" type="text" placeholder="User ID" formControlName="userID">
+            </div>
+        </div>
+        <div class="flex w-full justify-between items-end gap-6 my-2">
+            <div class="flex flex-col w-1/2">
+                <label class="font-medium text-gray-600 ml-1" for="tenantName">Tenant Name</label>
+                <input
+                    class="w-full bg-gray-100 my-2 py-2 px-2 font-medium rounded-md border-none focus:border-none cursor-not-allowed"
+                    id="tenantName" type="text" placeholder="Tenant Name" formControlName="tenantName">
+            </div>
+            <div class="flex flex-col w-1/2">
+                <label class="font-medium text-gray-600 ml-1" for="Role">Role(s)</label>
+                <input
+                    class="w-full bg-gray-100 my-2 py-2 px-2 font-medium rounded-md border-none focus:border-none cursor-not-allowed"
+                    id="Roles" type="text" placeholder="Roles" formControlName="roles">
+            </div>
+             
+        </div>
+        <div class="flex w-full justify-end items-end gap-6 my-2">
+            <div class="flex items-center gap-3" *ngIf="isEditing">
+                <button pButton class="py-1 bg-gray-200 text-black" type="button" (click)="onCancel()">Cancel</button>
+                <button pButton class="py-1 bg-blue-100" [disabled]="profileForm.invalid" type="submit">Submit</button>
+            </div>
+        </div>
+    </form>
+</div>

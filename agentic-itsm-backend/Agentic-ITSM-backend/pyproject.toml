@@ -1,0 +1,74 @@
+[project]
+name = "agentic-itsm-backend"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = "==3.12.*"
+dependencies = [
+    "boto3>=1.40.46",
+    "docx2pdf>=0.1.8",
+    "faiss-cpu>=1.12.0",
+    "fastapi>=0.116.1",
+    "faster-whisper>=1.2.1",
+    "graphrag>=2.7.0",
+    "httpx>=0.28.1",
+    "langchain>=0.3.27",
+    "langchain-experimental>=0.3.4",
+    "langchain-mongodb>=0.7.0",
+    "langchain-openai>=0.3.32",
+    "langchain-text-splitters>=0.3.11",
+    "langgraph>=0.6.7",
+    "motor>=3.7.1",
+    "neo4j>=6.0.2",
+    "openai>=1.0.0",
+    "pandas>=2.3.2",
+    "passlib>=1.7.4",
+    "playsound==1.2.2",
+    "pydantic>=2.11.7",
+    "pymilvus>=2.6.2",
+    "pymongo>=4.14.1",
+    "pymupdf>=1.26.4",
+    "pytest>=8.4.2",
+    "pytest-asyncio>=1.2.0",
+    "python-docx>=1.2.0",
+    "python-dotenv>=1.1.1",
+    "python-jose>=3.5.0",
+    "python-multipart>=0.0.20",
+    "python-socketio>=5.14.3",
+    "ruff>=0.12.12",
+    "sentence-transformers==4.1.0",
+    "tiktoken>=0.11.0",
+    "torch==2.3.1+cpu",
+    "torchaudio==2.3.1+cpu",
+    "uvicorn>=0.35.0",
+    "websockets>=15.0.1",
+    "silero-vad>=4.0.0",
+    "openpyxl>=3.1.5",
+    "beautifulsoup4>=4.14.2",
+    "elasticsearch==8.12.0",
+    "deepgram-sdk>=5.3.0",
+    "atlassian-python-api>=4.0.7",
+    "unstructured[all-docs]>=0.18.21",
+    "pillow>=12.0.0",
+    "langchain-community>=0.4.1",
+    "nest-asyncio>=1.6.0",
+    "langchain-core>=1.2.5",
+    "transformers==4.41.2",
+    "datadog-api-client>=2.48.0",
+]
+
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cpu" },
+]
+torchaudio = [
+    { index = "pytorch-cpu" },
+]
+
+[tool.pytest.ini_options]

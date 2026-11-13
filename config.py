@@ -1,0 +1,96 @@
+import os
+from typing import Optional
+from dotenv import load_dotenv
+
+# Load environment variables
+load_dotenv()
+
+class Config:
+    """Centralized configuration class for the Agentic ITSM application."""
+    
+    # Database Configuration
+    MONGO_DETAILS: str = os.getenv("MONGO_DETAILS", "mongodb://localhost:27017")
+    DB_NAME: str = os.getenv("DB_NAME", "agentic_itsm")
+    SECRET_KEY: str = os.getenv("SECRET_KEY", "your-secret-key-here")
+    
+    # API Keys
+    OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
+    DEEPGRAM_API_KEY: str = os.getenv("DEEPGRAM_API_KEY", "")
+    
+    # Milvus Configuration
+    MILVUS_HOST: str = os.getenv("MILVUS_HOST", "localhost")
+    MILVUS_PORT: int = int(os.getenv("MILVUS_PORT", "19530"))
+    MILVUS_COLLECTION_NAME: str = os.getenv("MILVUS_COLLECTION_NAME", "itsm_documents")
+    
+    # Embedding Configuration
+    EMBEDDING_DIM: int = int(os.getenv("EMBEDDING_DIM", "384"))
+    EMBEDDING_MODEL: str = os.getenv("EMBEDDING_MODEL", "all-MiniLM-L6-v2")
+    
+    # LLM Configuration
+    LLM_MODEL: str = os.getenv("LLM_MODEL", "gpt-4.1-mini-2025-04-14")
+    LLM_TEMPERATURE: float = float(os.getenv("LLM_TEMPERATURE", "0"))
+    LLM_MAX_RETRIES: int = int(os.getenv("LLM_MAX_RETRIES", "2"))
+    
+    # Reranker Configuration
+    RERANKER_MODEL: str = os.getenv("RERANKER_MODEL", "cross-encoder/ms-marco-MiniLM-L-12-v2")
+    
+    # File Processing Configuration
+    CHUNK_SIZE: int = int(os.getenv("CHUNK_SIZE", "1000"))
+    CHUNK_OVERLAP: int = int(os.getenv("CHUNK_OVERLAP", "200"))
+    
+    # Search Configuration
+    SEARCH_TOP_K: int = int(os.getenv("SEARCH_TOP_K", "20"))
+    RERANK_TOP_K: int = int(os.getenv("RERANK_TOP_K", "3"))
+    
+    # Chat History Configuration
+    CHAT_HISTORY_DATABASE: str = os.getenv("CHAT_HISTORY_DATABASE", "agentic_itsm")
+    CHAT_HISTORY_COLLECTION: str = os.getenv("CHAT_HISTORY_COLLECTION", "conversations")
+    
+    # Authentication Configuration
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "30"))
+    
+    # CORS Configuration
+    CORS_ORIGINS: list = os.getenv("CORS_ORIGINS", "http://localhost:4200,https://app.example.com").split(",")
+    
+    # LangSmith Configuration
+    LANGSMITH_TRACING: bool = os.getenv("LANGSMITH_TRACING", "true").lower() == "true"
+    LANGSMITH_API_KEY: Optional[str] = os.getenv("LANGSMITH_API_KEY")
+    LANGSMITH_PROJECT: Optional[str] = os.getenv("LANGSMITH_PROJECT")
+    
+    # S3 Configuration
+    PARENT_BUCKET_NAME: str = os.getenv("PARENT_BUCKET_NAME", "agentic-itsm-documents")
+    
+    @classmethod
+    def validate(cls) -> None:
+        """Validate that all required environment variables are set."""
+        required_vars = [
+            "MONGO_DETAILS",
+            "OPENAI_API_KEY",
+            "DEEPGRAM_API_KEY"
+        ]
+        
+        missing_vars = []
+        for var in required_vars:
+            if not getattr(cls, var):
+                missing_vars.append(var)
+        
+        if missing_vars:
+            raise ValueError(f"Missing required environment variables: {', '.join(missing_vars)}")
+        
+
+
+
+SNOW_INSTANCE = os.getenv("SNOW_INSTANCE", "")
+SNOW_USERNAME = os.getenv("SNOW_USERNAME", "")
+SNOW_PASSWORD = os.getenv("SNOW_PASSWORD", "")
+SNOW_BEARER_TOKEN = os.getenv("SNOW_BEARER_TOKEN", "")
+MCP_SERVER_HOST = os.getenv("MCP_SERVER_HOST", "0.0.0.0")
+MCP_SERVER_PORT = int(os.getenv("MCP_SERVER_PORT", "9000"))
+# keep any other existing config variables
+
+
+
+
+
+# Create global config instance
+config = Config()
