@@ -7,6 +7,15 @@ import { AuthService } from '../../core/services/auth.service';
 import { filter, take, tap } from 'rxjs';
 import { User } from '../../core/models/loginResponse.interface';
 
+// The voice server (backend/api/listen.py) streams 16-bit mono PCM at this rate.
+const REPLY_SAMPLE_RATE = 24000;
+
+const SOCKET_EVENTS = [
+  'connect', 'connected', 'user_speech_start', 'user_transcription', 'processing_started',
+  'answer_text', 'tts_started', 'audio_chunk', 'stop_audio_playback', 'listening_ready',
+  'call_ended', 'error', 'disconnect',
+];
+
 @Component({
   selector: 'app-voice-support',
   standalone: true,
@@ -33,9 +42,14 @@ export class VoiceSupportComponent implements OnInit, OnDestroy {
   workletNode: AudioWorkletNode | null = null;
   isListening = false;
   inConversation = false;
-  isPlayingAudio = false;
-  audioQueue: Blob[] = [];
-  audioChunkCount = 0;
+
+  // Reply playback
+  playbackContext: AudioContext | null = null;
+  playingSources = new Set<AudioBufferSourceNode>();
+  nextPlaybackTime = 0;
+
+  // User bubbles still waiting for their transcript, oldest first
+  pendingUserMessages: { type: string; text: string }[] = [];
 
   constructor(private socket: Socket, private authService: AuthService) { }
 
@@ -81,6 +95,9 @@ export class VoiceSupportComponent implements OnInit, OnDestroy {
   }
 
   registerSocketListeners() {
+    // The socket is shared by the whole app, so drop listeners from an earlier connect() or visit.
+    SOCKET_EVENTS.forEach((event) => this.socket.removeAllListeners(event));
+
     this.socket.on('connect', () => {
       this.socketId = this.socket.ioSocket.id;
       // this.addMessage('system', '✓ Connected');
@@ -93,42 +110,48 @@ export class VoiceSupportComponent implements OnInit, OnDestroy {
       this.updateStatus('connected', 'Connected');
     });
 
-    this.socket.on('user_question', (data: any) => {
-      this.addMessage('user', data.data);
+    // Reserve the user's place in the chat: the transcript can arrive after the reply has started.
+    this.socket.on('user_speech_start', () => {
+      const message = { type: 'user', text: '…' };
+      this.pendingUserMessages.push(message);
+      this.chatLog.push(message);
+      this.scrollToEnd();
+    });
+
+    this.socket.on('user_transcription', (data: any) => {
+      const message = this.pendingUserMessages.shift();
+      if (!data.data) {
+        this.chatLog = this.chatLog.filter((entry) => entry !== message);
+      } else if (message) {
+        message.text = data.data;
+      } else {
+        this.addMessage('user', data.data);
+      }
+    });
+
+    this.socket.on('processing_started', () => {
       this.updateStatus('thinking', '🤔 AI Thinking...');
-      this.isTyping = true
+      this.isTyping = true;
     });
 
     this.socket.on('answer_text', (data: any) => {
       this.addMessage('ai', data.data);
-      this.isTyping = false
-    });
-
-    this.socket.on('tts_info', (data: any) => {
-      // sample rate info if needed
-    });
-
-    this.socket.on('tts_started', () => {
-      this.addSystemMsg('🔊 Generating speech...')
       this.isTyping = false;
     });
 
-    this.socket.on('audio_chunk', (chunk: ArrayBuffer) => {
-      const blob = new Blob([chunk], { type: 'audio/wav' });
-      this.audioQueue.push(blob);
+    this.socket.on('tts_started', () => {
+      this.isTyping = false;
     });
 
-    this.socket.on('tts_finished', () => {
-      this.addSystemMsg('🔊 Playing AI response...')
-      this.playAudioQueue();
-      this.isTyping = false
-    });
+    this.socket.on('audio_chunk', (chunk: ArrayBuffer) => this.playChunk(chunk));
 
-    this.socket.on('listening_ready', () => {
-      if (this.isListening && this.inConversation) {
-        this.updateStatus('listening', '🎤 Listening...');
-        this.addMessage('system', '👂 Ready for next question');
-      }
+    this.socket.on('stop_audio_playback', () => this.stopPlayback());
+
+    this.socket.on('listening_ready', () => this.showListeningIfIdle());
+
+    this.socket.on('call_ended', () => {
+      this.endConversation();
+      this.addSystemMsg('Call ended.');
     });
 
     this.socket.on('error', (data: any) => {
@@ -137,6 +160,7 @@ export class VoiceSupportComponent implements OnInit, OnDestroy {
     });
 
     this.socket.on('disconnect', () => {
+      this.stopListening();
       this.updateStatus('idle', 'Disconnected');
       this.addSystemMsg('❌ Disconnected')
     });
@@ -155,6 +179,10 @@ export class VoiceSupportComponent implements OnInit, OnDestroy {
 
   addMessage(type: string, text: string) {
     this.chatLog.push({ type, text });
+    this.scrollToEnd();
+  }
+
+  scrollToEnd() {
     setTimeout(() => {
       const log = document.getElementById('chat-log');
       if (log) log.scrollTop = log.scrollHeight;
@@ -187,6 +215,7 @@ export class VoiceSupportComponent implements OnInit, OnDestroy {
       });
 
       this.audioContext = new AudioContext({ sampleRate: 16000 });
+      this.playbackContext = new AudioContext({ sampleRate: REPLY_SAMPLE_RATE });
 
       const workletCode = `
         class PCMProcessor extends AudioWorkletProcessor {
@@ -233,13 +262,17 @@ export class VoiceSupportComponent implements OnInit, OnDestroy {
   stopListening() {
     if (!this.isListening) return;
 
+    this.stopPlayback();
+    if (this.playbackContext) this.playbackContext.close();
     if (this.audioContext) this.audioContext.close();
     if (this.mediaStream) this.mediaStream.getTracks().forEach(t => t.stop());
 
     this.socket.emit('stop_listening');
 
     this.audioContext = null;
+    this.playbackContext = null;
     this.mediaStream = null;
+    this.isTyping = false;
     this.isListening = false;
     this.inConversation = false;
 
@@ -250,28 +283,43 @@ export class VoiceSupportComponent implements OnInit, OnDestroy {
     this.stopListening();
   }
 
-  playAudioQueue() {
-    if (this.isPlayingAudio || this.audioQueue.length === 0) return;
+  /** Plays each chunk as it arrives, directly after the previous one. */
+  playChunk(chunk: ArrayBuffer) {
+    const context = this.playbackContext;
+    const sampleCount = Math.floor(chunk.byteLength / 2);
+    if (!context || sampleCount === 0) return;
 
-    this.isPlayingAudio = true;
-    this.updateStatus('speaking', '🔊 AI Speaking...');
+    const pcm = new Int16Array(chunk, 0, sampleCount);
+    const buffer = context.createBuffer(1, sampleCount, REPLY_SAMPLE_RATE);
+    const samples = buffer.getChannelData(0);
+    for (let i = 0; i < sampleCount; i++) samples[i] = pcm[i] / 0x8000;
 
-    const blob = this.audioQueue.shift();
-    if (!blob) return
-    const url = URL.createObjectURL(blob);
-    const audio = new Audio(url);
-
-    audio.onended = () => {
-      URL.revokeObjectURL(url);
-      this.isPlayingAudio = false;
-
-      if (this.audioQueue.length > 0) {
-        this.playAudioQueue();
-      } else if (this.isListening) {
-        this.updateStatus('listening', '🎤 Listening...');
-      }
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    source.connect(context.destination);
+    source.onended = () => {
+      // Sources removed by stopPlayback() also end; they must not change the status.
+      if (this.playingSources.delete(source)) this.showListeningIfIdle();
     };
 
-    audio.play();
+    const startTime = Math.max(context.currentTime, this.nextPlaybackTime);
+    source.start(startTime);
+    this.nextPlaybackTime = startTime + buffer.duration;
+    this.playingSources.add(source);
+    this.updateStatus('speaking', '🔊 AI Speaking...');
+  }
+
+  stopPlayback() {
+    const sources = [...this.playingSources];
+    this.playingSources.clear();
+    sources.forEach((source) => source.stop());
+    this.nextPlaybackTime = 0;
+    this.showListeningIfIdle();
+  }
+
+  showListeningIfIdle() {
+    if (this.isListening && !this.isTyping && this.playingSources.size === 0) {
+      this.updateStatus('listening', '🎤 Listening...');
+    }
   }
 }
