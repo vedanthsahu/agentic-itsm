@@ -1,7 +1,11 @@
 from fastapi import APIRouter, HTTPException
+from config import config
 from utils.database import get_database
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pymongo import errors
+import asyncio
+import hashlib
+import re
 import uuid
 import time
 
@@ -28,8 +32,61 @@ def get_notifications_collection():
     return get_database()["notifications"]
 
 
+# Parts of a log line that change each time the same error occurs
+_VARIABLE_PARTS = re.compile(
+    r"\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:[.,]\d+)?(?:Z|[+-]\d{2}:?\d{2})?"  # timestamp
+    r"|[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}",  # UUID, such as a request ID
+    re.IGNORECASE,
+)
+
+
+def _log_fingerprint(log_message: str) -> str:
+    normalized = " ".join(_VARIABLE_PARTS.sub("", log_message).split())
+    return hashlib.sha256(normalized.encode()).hexdigest()
+
+
+async def _claim_log(log_message: str) -> bool:
+    """
+    Reserve this log message. False if it already led to an incident within INCIDENT_DEDUP_HOURS.
+    The unique _id makes this safe when the same message arrives twice at the same moment.
+    """
+    now = datetime.now(timezone.utc)
+    expired = now - timedelta(hours=config.INCIDENT_DEDUP_HOURS)
+    try:
+        await get_database()["incident_log_claims"].update_one(
+            {"_id": _log_fingerprint(log_message), "claimed_at": {"$lt": expired}},
+            {"$set": {"claimed_at": now}},
+            upsert=True,
+        )
+        return True
+    except errors.DuplicateKeyError:
+        return False
+    except Exception:
+        # A possible duplicate is better than a missed incident
+        enhanced_logger.warning("Duplicate check failed | Creating the incident without it")
+        return True
+
+
+async def _release_log(log_message: str) -> None:
+    """No ticket was created, so the next message like this one must be able to try again."""
+    try:
+        await get_database()["incident_log_claims"].delete_one({"_id": _log_fingerprint(log_message)})
+    except Exception:
+        enhanced_logger.warning("Could not release the log message for another attempt")
+
+
 @router.post("/cloudwatchlogs-incidents")
-def create_incident_cloudwatchlogs(payload: IncidentPayload, log_messages: str):
+async def create_incident_cloudwatchlogs(payload: IncidentPayload, log_messages: str):
+    if not await _claim_log(log_messages):
+        raise HTTPException(status_code=409, detail="Incident already exists")
+    try:
+        return await _create_incident(payload)
+    except Exception:
+        await _release_log(log_messages)
+        raise
+
+
+async def _create_incident(payload: IncidentPayload):
     try:
         enhanced_logger.info(
             "Initiating incident creation workflow in ServiceNow based on analyzed findings"
@@ -46,7 +103,7 @@ def create_incident_cloudwatchlogs(payload: IncidentPayload, log_messages: str):
             "Submitting incident to ServiceNow for creation"
         )
         start_time = time.time()
-        snow_response = create_snow_ticket(payload)
+        snow_response = await asyncio.to_thread(create_snow_ticket, payload)
         elapsed = time.time() - start_time
 
         if snow_response.get("error"):
@@ -65,7 +122,7 @@ def create_incident_cloudwatchlogs(payload: IncidentPayload, log_messages: str):
         now = datetime.now(timezone.utc)
         
         start_time = time.time()
-        res = update_snow_incident(incident_id, payload['work_notes'])
+        await asyncio.to_thread(update_snow_incident, incident_id, payload['work_notes'])
         elapsed = time.time() - start_time
 
         enhanced_logger.info(
@@ -87,16 +144,6 @@ def create_incident_cloudwatchlogs(payload: IncidentPayload, log_messages: str):
         }
         incident_doc.update(payload)
 
-        get_incidents_collection().insert_one(incident_doc)
-
-        enhanced_logger.info(
-            "Incident successfully stored for lifecycle management"
-        )
-
-        enhanced_logger.info(
-            "Generating notification for incident visibility"
-        )
-
         notification_doc = {
             "_id": str(uuid.uuid4()),
             "title": f"New Incident Created - {title}",
@@ -108,25 +155,24 @@ def create_incident_cloudwatchlogs(payload: IncidentPayload, log_messages: str):
             "created_at": now
         }
 
-        get_notifications_collection().insert_one(notification_doc)
-
-        enhanced_logger.info(
-            "Incident notification generated successfully"
-        )
+        # The ticket exists in ServiceNow by now, so a database error must not report a failure
+        try:
+            await get_incidents_collection().insert_one(incident_doc)
+            await get_notifications_collection().insert_one(notification_doc)
+            enhanced_logger.info("Incident and its notification stored")
+        except Exception:
+            enhanced_logger.error(
+                f"Incident {incident_id} was created in ServiceNow but not stored in MongoDB",
+                exc_info=True
+            )
 
         return {
             "message": "Incident created successfully",
             "incident_id": incident_id
         }
 
-    except errors.DuplicateKeyError:
-        enhanced_logger.error(
-            "Incident creation skipped | Duplicate incident detected"
-        )
-        raise HTTPException(
-            status_code=409,
-            detail="Incident already exists"
-        )
+    except HTTPException:
+        raise
 
     except Exception as e:
         enhanced_logger.error(
@@ -149,16 +195,29 @@ async def ingest_log(payload: LogPayload):
         )
         raise HTTPException(status_code=400, detail="Message cannot be empty")
 
+    if not await _claim_log(payload.message):
+        enhanced_logger.info("Log message skipped | An incident was already created for it")
+        return {
+            "res": "done",
+            "status": "duplicate",
+            "message": "An incident was already created for this log message."
+        }
+    try:
+        return await _create_incident_from_log(payload.message)
+    except Exception:
+        await _release_log(payload.message)
+        raise
+
+
+async def _create_incident_from_log(cloudwatch_logs: str):
     enhanced_logger.info(
         "CloudWatch Error log received | Starting incident intelligence workflow"
     )
 
-    cloudwatch_logs = payload.message
-
     enhanced_logger.info(
         "Interpreting log content to identify the core issue"
     )
-    effective_query = create_query(cloudwatch_logs)
+    effective_query = await asyncio.to_thread(create_query, cloudwatch_logs)
 
     enhanced_logger.info(
         "Search context generated | Initiating discovery across ServiceNow, Confluence, and Knowledge Base"
@@ -184,7 +243,8 @@ async def ingest_log(payload: LogPayload):
             "Evaluating retrieved information to determine incident details"
         )
         start_time = time.time()
-        incident_payload = analyze_retrieval_results(
+        incident_payload = await asyncio.to_thread(
+            analyze_retrieval_results,
             cloudwatch_logs,
             new_items[:5],
             confluence_docs,
@@ -214,20 +274,7 @@ async def ingest_log(payload: LogPayload):
         )
     # print("Payload ",incident_payload)
     
-    try:
-        result = create_incident_cloudwatchlogs(
-            IncidentPayload(**incident_payload),
-            log_messages=cloudwatch_logs
-        )
-    except Exception:
-        enhanced_logger.error(
-            "Incident creation failed | ServiceNow could not be updated",
-            exc_info=True
-        )
-        raise HTTPException(
-            status_code=500,
-            detail="Incident creation failed"
-        )
+    await _create_incident(IncidentPayload(**incident_payload))
 
     enhanced_logger.info(
         "CloudWatch log processing completed | Incident workflow executed successfully"
