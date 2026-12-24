@@ -244,12 +244,21 @@ Everything after the line “##Incidents” should be treated as pooled incident
         ).strip()
 
 
+_PAGING_TRIGGERS = {"more", "next", "continue"}
+_PAGING_FILLER = set(
+    "a and any can could few for get give go i incidents it items keep load me of ok okay on one ones "
+    "page pages please records remaining rest result results see set show some the them ticket tickets "
+    "to us view want would like yes you".split()
+)
+
+
 def _wants_more(user_text: str) -> bool:
     """
-    Detect user phrases that indicate they want more results (paging).
+    Detect messages that only ask for the next page of results ("show more", "next please").
+    Anything that names a subject ("need more memory", "can't log in anymore") is a new question.
     """
-    t = (user_text or "").lower()
-    return any(k in t for k in ["more", "next", "show more", "see more", "continue"])
+    words = set(re.findall(r"[^\W_]+", (user_text or "").lower()))
+    return bool(words & _PAGING_TRIGGERS) and words <= _PAGING_TRIGGERS | _PAGING_FILLER
 
 
 async def extract_keywords(query: str) -> str:
