@@ -1,0 +1,60 @@
+# Databases for running Agentic ITSM on one computer. Not for production: no passwords, no backups.
+#   docker compose -f docker-compose.local.yml up -d
+# The addresses in .env.example already match. Data is kept in Docker volumes.
+name: agentic-itsm-local
+
+services:
+  mongodb:
+    image: mongo:7.0
+    ports: ["127.0.0.1:27017:27017"]
+    volumes: ["mongodb:/data/db"]
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.12.0
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+    ports: ["127.0.0.1:9200:9200"]
+    volumes: ["elasticsearch:/usr/share/elasticsearch/data"]
+
+  # Milvus and the two services it needs
+  etcd:
+    image: quay.io/coreos/etcd:v3.5.18
+    command: etcd -advertise-client-urls=http://etcd:2379 -listen-client-urls=http://0.0.0.0:2379 --data-dir /etcd
+    volumes: ["etcd:/etcd"]
+
+  minio:
+    image: minio/minio:RELEASE.2023-03-20T20-16-18Z
+    command: minio server /minio_data
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    volumes: ["minio:/minio_data"]
+
+  milvus:
+    image: milvusdb/milvus:v2.6.2
+    command: milvus run standalone
+    environment:
+      ETCD_ENDPOINTS: etcd:2379
+      MINIO_ADDRESS: minio:9000
+    depends_on: [etcd, minio]
+    ports: ["127.0.0.1:19530:19530"]
+    volumes: ["milvus:/var/lib/milvus"]
+
+  # Only for graph questions: docker compose -f docker-compose.local.yml --profile graph up -d
+  neo4j:
+    image: neo4j:5
+    profiles: [graph]
+    environment:
+      NEO4J_AUTH: neo4j/local-only
+    ports: ["127.0.0.1:7474:7474", "127.0.0.1:7687:7687"]
+    volumes: ["neo4j:/data"]
+
+volumes:
+  mongodb:
+  elasticsearch:
+  etcd:
+  minio:
+  milvus:
+  neo4j:

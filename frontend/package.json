@@ -21,6 +21,7 @@
     "build:server": "cd server && npm run build",
     "build:client": "cd client && npm run build:prod",
     "start:server": "cd server && npm run start",
-    "start:client": "cd client && npm run start"
+    "start:client": "cd client && npm run start",
+    "start:client:local": "cd client && npm run start:local"
   }
 }

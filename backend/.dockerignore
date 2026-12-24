@@ -27,8 +27,11 @@ logs
 data
 volumes
 faiss.index
-graphdatabase
+# /api/update_graph needs only the GraphRAG settings and prompts
+graphdatabase/*
+!graphdatabase/settings.yaml
+!graphdatabase/prompts
 models/piper
 
 # Docker
-docker-compose.yml
+docker-compose*.yml

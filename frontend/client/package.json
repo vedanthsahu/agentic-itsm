@@ -4,6 +4,7 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve -o",
+    "start:local": "ng serve -o --configuration local",
     "start:dev": "ng serve -o --configuration development",
     "build": "ng build",
     "build:prod": "ng build --configuration production",
