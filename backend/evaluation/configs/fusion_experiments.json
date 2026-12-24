@@ -1,0 +1,13 @@
+{
+  "description": "Fusion variants, for tuning splits only. 'tuned' BM25 = exact match boosted x2 plus the production fuzzy clause. Needs --es-url.",
+  "systems": {
+    "dense": {"sources": [{"type": "dense"}]},
+    "bm25_tuned": {"sources": [{"type": "bm25", "exact_boost": 2}]},
+    "rrf60_production_bm25": {"sources": [{"type": "bm25"}, {"type": "dense"}], "fusion": {"method": "rrf", "constant": 60}},
+    "rrf60": {"sources": [{"type": "bm25", "exact_boost": 2}, {"type": "dense"}], "fusion": {"method": "rrf", "constant": 60}},
+    "rrf10": {"sources": [{"type": "bm25", "exact_boost": 2}, {"type": "dense"}], "fusion": {"method": "rrf", "constant": 10}},
+    "rrf60_dense_x2": {"sources": [{"type": "bm25", "exact_boost": 2}, {"type": "dense"}], "fusion": {"method": "rrf", "constant": 60, "weights": [1, 2]}},
+    "weighted_30_70": {"sources": [{"type": "bm25", "exact_boost": 2}, {"type": "dense"}], "fusion": {"method": "weighted", "weights": [0.3, 0.7]}},
+    "weighted_50_50": {"sources": [{"type": "bm25", "exact_boost": 2}, {"type": "dense"}], "fusion": {"method": "weighted", "weights": [0.5, 0.5]}}
+  }
+}

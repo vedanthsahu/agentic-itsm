@@ -1,0 +1,1 @@
+{"query_id": "REPLACE-001", "query": "REPLACE with a real user question", "relevant": {"REPLACE_WITH_DOC_ID": 2, "REPLACE_WITH_ANOTHER_DOC_ID": 1}, "split": "dev", "verified_by": "", "verified_at": "", "notes": "Template only: the loader rejects it until verified_by is filled in."}

@@ -1,0 +1,13 @@
+{
+  "description": "Held-out comparison. The optimized settings were chosen on tuning splits only (see docs/engineering/RETRIEVAL_EVALUATION.md). Needs --es-url. dense_rerank is what production does for documents; bm25 is what it does for incidents, before the LLM filter.",
+  "systems": {
+    "dense_rerank": {"sources": [{"type": "dense"}], "rerank_depth": 20},
+    "bm25": {"sources": [{"type": "bm25"}]},
+    "bm25_optimized": {"sources": [{"type": "bm25", "exact_boost": 2}]},
+    "dense": {"sources": [{"type": "dense"}]},
+    "hybrid_rrf": {"sources": [{"type": "bm25"}, {"type": "dense"}], "fusion": {"method": "rrf", "constant": 60}},
+    "hybrid_rrf_rerank": {"sources": [{"type": "bm25"}, {"type": "dense"}], "fusion": {"method": "rrf", "constant": 60}, "rerank_depth": 20},
+    "hybrid_optimized": {"sources": [{"type": "bm25", "exact_boost": 2}, {"type": "dense"}], "fusion": {"method": "weighted", "weights": [0.3, 0.7]}},
+    "hybrid_optimized_rerank": {"sources": [{"type": "bm25", "exact_boost": 2}, {"type": "dense"}], "fusion": {"method": "weighted", "weights": [0.3, 0.7]}, "rerank_depth": 20}
+  }
+}

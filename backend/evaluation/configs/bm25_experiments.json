@@ -1,0 +1,15 @@
+{
+  "description": "Elasticsearch query variants. Needs --es-url and two indices: <es-index> (standard analyzer) and <es-index>_en (english analyzer). The first system is the production query.",
+  "systems": {
+    "production_fuzzy_auto": {"sources": [{"type": "bm25"}]},
+    "no_fuzziness": {"sources": [{"type": "bm25", "fuzziness": null}]},
+    "no_fuzziness_most_fields": {"sources": [{"type": "bm25", "fuzziness": null, "match_type": "most_fields"}]},
+    "english_fuzzy_auto": {"sources": [{"type": "bm25", "index_suffix": "_en"}]},
+    "english_no_fuzziness": {"sources": [{"type": "bm25", "fuzziness": null, "index_suffix": "_en"}]},
+    "english_no_fuzziness_most_fields": {"sources": [{"type": "bm25", "fuzziness": null, "index_suffix": "_en", "match_type": "most_fields"}]},
+    "exact_x2_plus_fuzzy": {"sources": [{"type": "bm25", "exact_boost": 2}]},
+    "exact_x5_plus_fuzzy": {"sources": [{"type": "bm25", "exact_boost": 5}]},
+    "exact_x10_plus_fuzzy": {"sources": [{"type": "bm25", "exact_boost": 10}]},
+    "exact_x5_plus_fuzzy_most_fields": {"sources": [{"type": "bm25", "exact_boost": 5, "match_type": "most_fields"}]}
+  }
+}

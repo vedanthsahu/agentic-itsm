@@ -1,0 +1,17 @@
+{
+  "description": "Baselines. bm25 replicates search_incidents; dense_rerank replicates retrieve_documents (SEARCH_TOP_K=20, cross-encoder). The hybrid systems do not exist in production.",
+  "systems": {
+    "bm25": {"sources": [{"type": "bm25"}]},
+    "dense": {"sources": [{"type": "dense"}]},
+    "dense_rerank": {"sources": [{"type": "dense"}], "rerank_depth": 20},
+    "hybrid_rrf": {
+      "sources": [{"type": "bm25"}, {"type": "dense"}],
+      "fusion": {"method": "rrf", "constant": 60}
+    },
+    "hybrid_rrf_rerank": {
+      "sources": [{"type": "bm25"}, {"type": "dense"}],
+      "fusion": {"method": "rrf", "constant": 60},
+      "rerank_depth": 20
+    }
+  }
+}

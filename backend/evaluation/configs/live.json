@@ -1,0 +1,7 @@
+{
+  "description": "Calls the production search functions against configured live services. Run one system at a time with --systems: the two search different collections, so their document IDs differ.",
+  "systems": {
+    "incidents_live": {"sources": [{"type": "prod_es"}]},
+    "documents_live": {"sources": [{"type": "prod_milvus"}], "depth": 20}
+  }
+}
