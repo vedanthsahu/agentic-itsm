@@ -19,12 +19,17 @@ No services, network or API keys are needed. The routing test replaces `atlassia
   delete the marker and keep the test.
 - `graphdatabase/check_openai.py` is a manual script that calls OpenAI, not a test.
 
+## Web client
+
+Run from `frontend/client/`: `npm ci`, then `npm test` (needs Chrome).
+`voice-support.component.spec.ts` covers message order, streamed playback, interruption, reconnecting and ending a call.
+
 ## Not covered
 
 - API endpoints, uploads, file readers, the chunker, voice, Graph RAG, Confluence, CloudWatch, Guardrails and ticket creation.
 - Real Milvus, MongoDB, Neo4j, ServiceNow, Confluence, AWS or OpenAI behaviour.
 - LLM steps: classification, query rewriting, keyword extraction and answer quality.
-- The frontend contains 58 `*.spec.ts` files. They were **not run** on 2026-12-24 because their dependencies are not installed.
+- The web client, except the voice page. Most of its generated tests fail.
 - No tests run automatically on GitHub.
 
 ## Retrieval quality
