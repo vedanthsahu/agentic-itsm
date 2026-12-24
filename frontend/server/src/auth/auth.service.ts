@@ -5,6 +5,7 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { randomInt } from 'crypto';
 import * as bcrypt from 'bcryptjs';
 import * as jwt from 'jsonwebtoken';
 import { UsersService } from '../users/user.service';
@@ -18,6 +19,7 @@ import { RoleService } from 'src/role/role.service';
 import { Role } from 'src/role/schemas/role.schema';
 import { SsoLoginDto } from '../users/dto/sso-login.dto';
 import { ConfigService } from '@nestjs/config';
+import { MailService } from 'src/common/services/mail.service';
 
 @Injectable()
 export class AuthService {
@@ -31,7 +33,8 @@ export class AuthService {
     private readonly tenantService: TenantService,
     private readonly sessionService: SessionService,
     private readonly rolesService: RoleService,
-    private readonly configService: ConfigService
+    private readonly configService: ConfigService,
+    private readonly mailService: MailService,
   ) {}
 
   async registerUser(dto: RegisterUserDto) {
@@ -129,7 +132,7 @@ export class AuthService {
 
   // Generate a 6-digit OTP
   private generateOtp(): string {
-    return Math.floor(100000 + Math.random() * 900000).toString();
+    return randomInt(100000, 1000000).toString();
   }
 
   async forgotPassword(dto: ForgotPasswordDto) {
@@ -146,8 +149,12 @@ export class AuthService {
     user.otp_expires_at = expiry;
     await user.save();
 
-    // ⚡ Send OTP via email (you can integrate nodemailer, SES, etc.)
-    console.log(`OTP for ${dto.user_email}: ${otp}`);
+    if (process.env.SMTP_USER) {
+      await this.mailService.sendResetOtp(user.user_email, otp);
+    } else {
+      // Only for local use: whoever can read this log can reset the password
+      console.log(`No mail account is set up. OTP for ${dto.user_email}: ${otp}`);
+    }
 
     return { message: 'OTP sent to registered email (valid for 10 minutes)' };
   }
@@ -190,7 +197,6 @@ export class AuthService {
     );
     
     const results = await Promise.allSettled(rolePromises);
-    console.log(results);
 
     // Filter out rejected promises
     const rolesData = results

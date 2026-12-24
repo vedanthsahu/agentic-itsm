@@ -7,7 +7,7 @@ describe('SessionController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [SessionController],
-    }).compile();
+    }).useMocker(() => ({})).compile();
 
     controller = module.get<SessionController>(SessionController);
   });
