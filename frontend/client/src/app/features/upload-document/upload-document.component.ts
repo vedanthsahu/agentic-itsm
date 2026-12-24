@@ -119,6 +119,7 @@ export class UploadDocumentComponent {
 
   removeFile(index: number): void {
     this.selectedFiles.splice(index, 1);
+    this.selectedCategory.splice(index, 1);
   }
 
   uploadFiles(): void {
@@ -162,13 +163,26 @@ export class UploadDocumentComponent {
         formData.append('email_id', this.user.user_email);
 
         this.documentsService.uploadDocuments(formData).subscribe({
-          next: () => {
-            this.messageService.add({
-              severity: 'success',
-              summary: 'Upload Successful',
-              detail: 'Your file(s) were uploaded successfully.',
-            });
+          next: (res: any) => {
+            // The API answers 200 even when single files could not be processed
+            const failed = (res?.results ?? [])
+              .filter((result: any) => result.error)
+              .map((result: any) => result.filename);
+            this.messageService.add(
+              failed.length > 0
+                ? {
+                    severity: 'error',
+                    summary: 'Upload Failed',
+                    detail: `Could not be processed: ${failed.join(', ')}`,
+                  }
+                : {
+                    severity: 'success',
+                    summary: 'Upload Successful',
+                    detail: 'Your file(s) were uploaded successfully.',
+                  }
+            );
             this.selectedFiles = [];
+            this.selectedCategory = [];
             this.getDocumentsData(); 
           },
           error: () => {

@@ -1,5 +1,5 @@
 from fastapi import APIRouter, UploadFile, File, HTTPException, Form
-from typing import List, Union
+from typing import List
 import time
 from bson import ObjectId
 import asyncio
@@ -16,12 +16,11 @@ from config import config
 
 router = APIRouter()
 
-def normalize_input(val: Union[str, List[str]]) -> List[str]:
-    if isinstance(val, str):
-        return [x.strip() for x in val.split(',') if x.strip()]
-    elif isinstance(val, list):
-        return [str(x).strip() for x in val]
-    return []
+def normalize_categories(values: List[str]) -> List[str]:
+    """One category per file, sent as repeated form fields or as one comma-separated field."""
+    names = [name.strip() for value in values for name in value.split(",") if name.strip()]
+    # Searches look for "public" in lower case
+    return ["public" if name.lower() == "public" else name for name in names]
 
 @router.post("/upload")
 @log_execution_time(logger_method='info')
@@ -29,7 +28,7 @@ async def upload_files(
     tenant_id: str = Form(...),
     email_id: str = Form(...),
     files: List[UploadFile] = File(...),
-    categories: str = Form(...)
+    categories: List[str] = Form(...)
 ):
     responses = []
     db = get_database()
@@ -40,7 +39,7 @@ async def upload_files(
         extra_data={"file_count": len(files), "tenant_id": tenant_id, "email_id": email_id}
     )
 
-    categories_list = normalize_input(categories)
+    categories_list = normalize_categories(categories)
     if len(categories_list) == 1 and len(files) > 1:
         categories_list *= len(files)
 
@@ -57,6 +56,7 @@ async def upload_files(
 
     for i, file in enumerate(files):
         start_time = time.time()
+        grid_in = None
         category = categories_list[i]
         # s3_key = f"{tenant_id}/{category}/{file.filename}"
 
@@ -159,7 +159,9 @@ async def upload_files(
             # 7. Generate and store embeddings in Milvus.
             from services.embedding_service import get_retrieval_model
             retrieval_model = get_retrieval_model()
-            chunk_embeddings = retrieval_model.encode(text_chunks_for_encoding, convert_to_tensor=True)
+            chunk_embeddings = await asyncio.to_thread(
+                retrieval_model.encode, text_chunks_for_encoding, convert_to_tensor=True
+            )
             
             if chunk_embeddings is not None and len(chunk_embeddings) > 0:
                 await store_embeddings(
@@ -185,6 +187,12 @@ async def upload_files(
             
         except Exception as e:
             enhanced_logger.exception("File upload and processing failed", exc_info=e, extra_data={"filename": file.filename})
+            if grid_in is not None:
+                # Otherwise the file is listed but never found, and cannot be uploaded again
+                try:
+                    await bucket.delete(grid_in)
+                except Exception as cleanup_error:
+                    enhanced_logger.warning(f"Could not remove the failed upload {grid_in}: {cleanup_error}")
             responses.append({"filename": file.filename, "error": str(e), "message": "Upload failed"})
 
     return {"results": responses}
