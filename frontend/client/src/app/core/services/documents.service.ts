@@ -81,7 +81,7 @@ export class DocumentsService {
     );
   }
   getSnowCategories(): Observable<any> {
-    const url = 'https://api.example.com:8443/snow_categories';
+    const url = this.baseUrl + '/snow_categories';
     return this.httpClient.get(url).pipe(
       catchError((e) => throwError(() => e.error.message)),
       map((data: any) => data)
