@@ -18,7 +18,15 @@ load_dotenv()
 
 # Initialize CloudWatch Logs client
 # Configure AWS credentials via environment variables or AWS config
-logs_client = boto3.client('logs', region_name='ap-south-1')  # Update region as needed
+_logs_client = None
+
+
+def get_logs_client():
+    """Created on first use, so that missing AWS credentials do not stop the whole API from starting."""
+    global _logs_client
+    if _logs_client is None:
+        _logs_client = boto3.client('logs', region_name='ap-south-1')  # Update region as needed
+    return _logs_client
 
 class TimeRange(str, Enum):
     LAST_15_MIN = "15m"
@@ -380,7 +388,7 @@ def run_cloudwatch_query_for_loggroup(
     end_time: datetime,
 ):
     enhanced_logger.info(f"Running CloudWatch query for log group: {log_group}")
-    response = logs_client.start_query(
+    response = get_logs_client().start_query(
         logGroupName=log_group,
         startTime=int(start_time.timestamp()),
         endTime=int(end_time.timestamp()),
@@ -395,7 +403,7 @@ def run_cloudwatch_query_for_loggroup(
     
 
     while waited < max_wait:
-        results = logs_client.get_query_results(queryId=query_id)
+        results = get_logs_client().get_query_results(queryId=query_id)
 
         if results["status"] == "Complete":
             break

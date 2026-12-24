@@ -146,7 +146,7 @@ async def list_log_groups(
         if prefix:
             params['logGroupNamePrefix'] = prefix
         
-        response = logs_client.describe_log_groups(**params)
+        response = get_logs_client().describe_log_groups(**params)
         log_groups = [
             {
                 "name": lg['logGroupName'],
