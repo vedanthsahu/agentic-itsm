@@ -7,6 +7,8 @@ async function bootstrap() {
 
   const allowedOrigins = [
     'http://localhost:4200',
+    'https://uat.example.com',
+    'https://dev.example.com',
     'https://app.example.com',
     'https://app.example.com',
     'https://app.example.com',
