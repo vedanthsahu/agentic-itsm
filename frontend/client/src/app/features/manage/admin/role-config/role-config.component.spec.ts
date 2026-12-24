@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { RoleConfigComponent } from './role-config.component';
+import { testProviders } from '../../../../../testing/providers';
 
 describe('RoleConfigComponent', () => {
   let component: RoleConfigComponent;
@@ -8,7 +9,8 @@ describe('RoleConfigComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [RoleConfigComponent]
+      imports: [RoleConfigComponent],
+      providers: testProviders,
     })
     .compileComponents();
 

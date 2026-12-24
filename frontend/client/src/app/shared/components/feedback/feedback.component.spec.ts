@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { FeedbackComponent } from './feedback.component';
+import { testProviders } from '../../../../testing/providers';
 
 describe('FeedbackComponent', () => {
   let component: FeedbackComponent;
@@ -8,7 +9,8 @@ describe('FeedbackComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [FeedbackComponent]
+      imports: [FeedbackComponent],
+      providers: testProviders,
     })
     .compileComponents();
 

@@ -1,30 +1,16 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { SidebarComponent } from './sidebar.component';
-import {
-  BrowserAnimationsModule,
-  NoopAnimationsModule,
-} from '@angular/platform-browser/animations';
-import { ActivatedRoute, Router } from '@angular/router';
-import { ChangeDetectorRef } from '@angular/core';
-import { AuthService } from '../../../core/services/auth.service';
+import { testProviders } from '../../../../testing/providers';
 
 describe('SidebarComponent', () => {
   let component: SidebarComponent;
   let fixture: ComponentFixture<SidebarComponent>;
-  const fakeActivatedRoute = {
-    snapshot: { data: {} },
-  } as ActivatedRoute;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [SidebarComponent, BrowserAnimationsModule],
-      providers: [
-        Router,
-        AuthService,
-        ChangeDetectorRef,
-        { provide: ActivatedRoute, useValue: fakeActivatedRoute },
-      ],
+      imports: [SidebarComponent],
+      providers: testProviders,
     }).compileComponents();
 
     fixture = TestBed.createComponent(SidebarComponent);

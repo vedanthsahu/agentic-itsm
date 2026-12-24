@@ -5,8 +5,8 @@
         <div class="flex items-center">
             <i class="pi pi-user text-5xl mx-8" style="color:#1e4fb5"></i>
             <div>
-                <h3>{{user.first_name + ' '+ user.last_name}}</h3>
-                <p>{{user.user_email}}</p>
+                <h3>{{ user?.first_name }} {{ user?.last_name }}</h3>
+                <p>{{ user?.user_email }}</p>
             </div>
         </div>
         <p-button class="mr-10" (onClick)="toggleEdit()" [disabled]="isEditing">Edit</p-button>

@@ -1,12 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 
 import { RoleAccessService } from './role-access.service';
+import { testProviders } from '../../../testing/providers';
 
 describe('RoleAccessService', () => {
   let service: RoleAccessService;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({});
+    TestBed.configureTestingModule({ providers: testProviders });
     service = TestBed.inject(RoleAccessService);
   });
 

@@ -87,13 +87,4 @@ export class DocumentsService {
       map((data: any) => data)
     );
   }
-
-  // Old API for ServiceNow ticket creation (leave as-is for reference/other uses)
-  createServiceNowTicket(ticketPayload: any): Observable<any> {
-    const url = this.baseUrl + '/x_itsm/agentic_itsm_incident_create';
-    return this.httpClient.post(url, ticketPayload).pipe(
-      catchError((e) => throwError(() => e.error.message)),
-      map((data: any) => data)
-    );
-  }
 }

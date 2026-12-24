@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { PermissionConfigComponent } from './permission-config.component';
+import { testProviders } from '../../../../../testing/providers';
 
 describe('PermissionConfigComponent', () => {
   let component: PermissionConfigComponent;
@@ -8,7 +9,8 @@ describe('PermissionConfigComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [PermissionConfigComponent]
+      imports: [PermissionConfigComponent],
+      providers: testProviders,
     })
     .compileComponents();
 

@@ -1,3 +1,4 @@
+import { testProviders } from '../../../testing/providers';
 // import { TestBed } from '@angular/core/testing';
 // import { HttpInterceptorFn } from '@angular/common/http';
 
@@ -8,7 +9,7 @@
 //     TestBed.runInInjectionContext(() => authInterceptor(req, next));
 
 //   beforeEach(() => {
-//     TestBed.configureTestingModule({});
+//     TestBed.configureTestingModule({ providers: testProviders });
 //   });
 
 //   it('should be created', () => {
