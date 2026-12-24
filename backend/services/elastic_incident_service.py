@@ -9,6 +9,11 @@ from logger import enhanced_logger
 ES_HOST = os.getenv("ES_HOST", "http://localhost:9200")
 ES_INDEX = os.getenv("ES_INDEX", "snow_incidents")
 
+# Extra weight for exactly matching words. 0 keeps the original query, where a near-miss
+# spelling counts as much as the exact word. 2 gave better ranking on public benchmarks;
+# see docs/engineering/RETRIEVAL_EVALUATION.md before enabling it.
+ES_EXACT_MATCH_BOOST = float(os.getenv("ES_EXACT_MATCH_BOOST") or 0)
+
 # Initialize ES client
 es = Elasticsearch(ES_HOST, verify_certs=False)
 
@@ -71,6 +76,24 @@ def index_incidents() -> dict:
         return {"error": str(e)}
 
 
+def build_incident_query(keyword: str) -> dict:
+    """Elasticsearch query over the incident fields; tolerates misspelt words."""
+    exact = {
+        "query": keyword,
+        "fields": [
+            "Description",
+            "Short Description",
+            "Resolution Notes",
+            "Category",
+            "Subcategory",
+        ],
+    }
+    fuzzy = {"multi_match": {**exact, "fuzziness": "AUTO"}}
+    if ES_EXACT_MATCH_BOOST <= 0:
+        return fuzzy
+    return {"bool": {"should": [{"multi_match": {**exact, "boost": ES_EXACT_MATCH_BOOST}}, fuzzy]}}
+
+
 def search_incidents(keyword: str):
     """Search incidents using keyword across multiple fields."""
     if not check_connection():
@@ -80,21 +103,7 @@ def search_incidents(keyword: str):
         if not es.indices.exists(index=ES_INDEX):
             return {"error": f"Index '{ES_INDEX}' does not exist. Run indexing first."}
 
-        query = {
-            "multi_match": {
-                "query": keyword,
-                "fields": [
-                    "Description",
-                    "Short Description",
-                    "Resolution Notes",
-                    "Category",
-                    "Subcategory",
-                ],
-                "fuzziness": "AUTO"
-            }
-        }
-
-        res = es.search(index=ES_INDEX, query=query, size=10)
+        res = es.search(index=ES_INDEX, query=build_incident_query(keyword), size=10)
         hits = res["hits"]["hits"]
 
         if not hits:
