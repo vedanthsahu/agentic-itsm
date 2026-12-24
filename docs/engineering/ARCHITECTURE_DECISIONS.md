@@ -54,3 +54,13 @@ paths expect separate repositories. Activating them is the owner's decision.
 
 A ranking change proven only on public data goes behind a setting whose default keeps the current behaviour.
 `ES_EXACT_MATCH_BOOST` is the first case. The owner turns it on after a check on Agentic ITSM data.
+
+## AD-9: Outages are reported, not hidden (2026-12-25, accepted)
+
+When document search is down, the API answers with HTTP 503 instead of "nothing found". A failed Milvus connection is not
+tried again for 10 seconds, so that requests do not queue up. `/query` continues with the sources that work.
+
+## AD-10: Repeated log messages are claimed in MongoDB (2026-12-25, accepted)
+
+Before creating a ticket, the API stores a fingerprint of the message, without times and IDs, in `incident_log_claims`.
+A second message with the same fingerprint within 24 hours is skipped. If ticket creation fails, the claim is released.

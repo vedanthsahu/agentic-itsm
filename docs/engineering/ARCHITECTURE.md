@@ -92,11 +92,11 @@ an incident, and the API creates it in ServiceNow without human review. It also 
 | Retrieval score | No minimum anywhere: weak matches still reach the LLM |
 | Classifier confidence below 0.65, or third turn onward | Offers to create a ticket. Does not affect retrieval. |
 | `/query` classifier confidence 0.75 or less, or unknown label | Asks all four agents |
-| An agent of `/query` fails | Skipped. The configured retries never run, because the error is caught first. |
+| An agent of `/query` fails | Tried up to three times, then skipped |
 | Confluence search fails | Returns nothing; `/query` continues without it |
 | Reranker fails | Returns the first 3 results in the original order |
 | LLM filter fails or selects nothing | Returns all incidents |
-| Milvus search fails | Returns an empty list, so the user sees "no information", not an error |
+| Milvus search fails | HTTP 503. `/query` continues with its other sources (AD-9) |
 | Elasticsearch fails | "Failed to retrieve incident data." |
 | Nothing found | A fixed or generated "not enough information" answer |
 
@@ -104,7 +104,8 @@ an incident, and the API creates it in ServiceNow without human review. It also 
 
 - **Files** (`api/upload.py`): GridFS, text extraction, chunking, embedding, Milvus. Chunks are 1000
   characters with 200 overlap. CSV rows become one chunk each.
-- **Incidents** (`services/elastic_incident_service.py`): fetched from ServiceNow and indexed once, at API start-up.
+- **Incidents** (`services/elastic_incident_service.py`): fetched from ServiceNow and indexed at
+  API start-up, then every 60 minutes (`INCIDENT_REFRESH_MINUTES`).
 - **Graph** (`services/graphrag_pipeline.py`): scrape a URL, run GraphRAG indexing, load the result into Neo4j.
 
 ## Data stores
@@ -119,6 +120,7 @@ an incident, and the API creates it in ServiceNow without human review. It also 
 | MongoDB | `docs.page_metadata`, `docs.page_texts` | Links, images and text per PDF page |
 | MongoDB | `incidents`, `notifications` | Incidents created from CloudWatch logs |
 | MongoDB | `docs_embeddings` | Legacy. Nothing writes it any more, but it is still loaded into Milvus. |
+| MongoDB | `incident_log_claims` | Log messages that already have a ticket, to avoid duplicates (AD-10) |
 | MongoDB | `category`, `models`, plus permissions, sessions and tenants | Admin API schemas |
 | Milvus | `itsm_documents` | `id`, 384-dimension `vector` (L2), and dynamic fields: `text`, `filename`, `file_id`, `chunk_index`, `tenant_id`, `category`, `mongo_id`, `page_number`, `linked_page_ids`, `covered_pages` |
 | Elasticsearch | `snow_incidents` | Incident JSON with automatic mapping. ID = incident number. |
@@ -144,7 +146,7 @@ Not used by the running app: `utils/s3_utils.py` (its call is commented out) and
 
 - `log_execution_time` writes durations to `logs/` and the console. Until 2026-12-24 it logged about
   0 s for every async function; ignore older timings.
-- On endpoints, the decorator sits above `@router.post`, so it does not time requests.
+- `/health/ready` reports whether MongoDB, Milvus and Elasticsearch answer. `/health` only shows that the API runs.
 - Answer time is stored with each chat turn as `res_processing_time`. That value was always correct.
 - LangSmith settings exist in `config.py`. Whether traces arrive was not checked. There are no metrics or dashboards.
 

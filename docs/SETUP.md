@@ -1,12 +1,17 @@
 # Setup
 
-Written from the source on 2026-12-24. The API has not been started from this workspace, because the services below
-were not available.
+Last updated: 2026-12-25.
+
+On 2026-12-25 both APIs were started on Windows with real MongoDB and Elasticsearch and fake OpenAI and ServiceNow servers.
+The Compose file for the databases has not been run, because Docker is not installed there.
 
 ## Services
 
-The API contacts MongoDB, Elasticsearch, ServiceNow and Confluence settings at start-up, and downloads the embedding
-and reranking models on first use.
+With Docker, start the databases from `backend/`: `docker compose -f docker-compose.local.yml up -d`. The addresses in
+`.env.example` match them.
+
+At start-up the API contacts MongoDB, Elasticsearch and ServiceNow, and downloads the embedding and reranking models on
+first use. Starting took 1.5 to 3 minutes on the test computer.
 
 | Service | Settings | Needed for |
 |---|---|---|
@@ -28,32 +33,35 @@ also run on Bedrock, so check that they work before relying on them. `SKIP_GUARD
 From `backend/`:
 
 1. Copy `.env.example` to `.env` and fill it in. Git ignores `.env`.
-2. `uv sync --locked`
+2. `uv sync --locked`. If Windows reports that a path is too long, use a short one: `$env:UV_PROJECT_ENVIRONMENT='D:\gv'`.
 3. `uv run uvicorn main:app --reload --port 8000`
-4. Read the start-up log. `http://localhost:8000/health` always reports healthy, even when a service is down.
+4. Open `http://localhost:8000/health/ready`. It shows which services answer. `/health` only shows that the API runs.
 
 With Docker: fill in `.env`, then `docker compose up --build`.
 
 - Compose starts only the API, not the databases. Inside the container, `localhost` is the container itself.
 - Compose sends logs to AWS CloudWatch, so it needs AWS credentials. Remove its `logging` section for local use.
-- Graph ingestion does not work in the image.
 
 ## Admin API and web client
 
 From `frontend/`:
 
-1. Copy `server/.env.example` to `server/.env` and fill it in. Also set `JWT_SECRET`: without it, the code uses a
-   fixed, publicly readable value.
+1. Copy `server/.env.example` to `server/.env` and fill it in. `JWT_SECRET` must be set: without it, the code uses a
+   fixed, publicly readable value. The only database the server needs is MongoDB.
 2. `npm run install:server`, then `npm run start:server` (port 3000)
-3. `npm run install:client`, then `npm run start:client` (port 4200)
+3. First time only, from `server/`: `node scripts/create-first-user.mjs "Company" you@example.com First Last`.
+   It creates the tenant, the roles and an admin, and prints the password once.
+4. `npm run install:client`, then `npm run start:client:local` (port 4200)
+
+`npm run start:client` uses the development settings instead, which send logins to a company server.
 
 The client's API addresses are in `client/src/environments/`.
 
 ## Before production
 
 - Add authentication to the AI API, and guards to the Admin API.
-- Fix the missing access filters.
+- Fix the missing access filters and the sign-on check.
 - Rotate the credentials that were exposed in an earlier copy.
 - Keep secrets in a secrets manager. Allow only the exact frontend addresses in the CORS list in `main.py`.
-- Make `/health` check its dependencies, and stop optional services from blocking start-up.
+- Point the monitoring to `/health/ready`.
 - Define backups, retention and restore steps for MongoDB, Milvus, Elasticsearch and Neo4j.

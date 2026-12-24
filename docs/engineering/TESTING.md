@@ -8,7 +8,11 @@ Run from `backend/`: `python -m pytest tests -q`
 |---|---|
 | `tests/test_evaluation.py` | Metrics (hand-worked values and a comparison with scikit-learn), dataset validation, fusion, runner |
 | `tests/test_logger_timing.py` | Timing of sync and async functions |
-| `tests/test_snow_paging.py` | "Show more" detection in incident chat |
+| `tests/test_snow_paging.py` | "Show more", and messages when incident search fails |
+| `tests/test_outages.py` | Behaviour when Milvus, an agent or ServiceNow is down; readiness; guardrail settings |
+| `tests/test_auto_incidents.py` | One ticket per repeated log message |
+| `tests/test_upload.py` | File categories and failed uploads |
+| `tests/test_app_start.py` | The whole API can be loaded. Skipped if `atlassian` is not installed |
 | `tests/test_orchestrator.py` | Routing of the multi-agent graph, with fake agents and a fake LLM |
 | `tests/test_incident_query.py` | The default incident query and the optional exact-match boost |
 | `tests/test_known_issues.py` | Reproductions of known bugs (`xfail`), and the current fallback behaviour of the reranker and LLM filter |
@@ -24,12 +28,19 @@ No services, network or API keys are needed. The routing test replaces `atlassia
 Run from `frontend/client/`: `npm ci`, then `npm test` (needs Chrome).
 `voice-support.component.spec.ts` covers message order, streamed playback, interruption, reconnecting and ending a call.
 
+`src/testing/providers.ts` holds the shared test set-up. Most other tests only check that a component can be created.
+
+## Admin API
+
+Run from `frontend/server/`: `npm ci`, then `npm test`. Covers the login guard and password reset codes; the other tests only
+check that a class can be created.
+
 ## Not covered
 
-- API endpoints, uploads, file readers, the chunker, voice, Graph RAG, Confluence, CloudWatch, Guardrails and ticket creation.
-- Real Milvus, MongoDB, Neo4j, ServiceNow, Confluence, AWS or OpenAI behaviour.
+- Most API endpoints, file readers, the chunker, voice, Graph RAG, Confluence, CloudWatch, Guardrails and ticket creation.
+- Real Milvus, MongoDB, Neo4j, ServiceNow, Confluence, AWS or OpenAI behaviour. MongoDB and Elasticsearch were tried by hand on 2026-12-25.
 - LLM steps: classification, query rewriting, keyword extraction and answer quality.
-- The web client, except the voice page. Most of its generated tests fail.
+- Most behaviour of the web client, except the voice and upload pages.
 - No tests run automatically on GitHub.
 
 ## Retrieval quality
