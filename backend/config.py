@@ -74,9 +74,15 @@ class Config:
     CONFLUENCE_USERNAME: str = os.getenv("CONFLUENCE_USERNAME", "")
     CONFLUENCE_API_TOKEN: str = os.getenv("CONFLUENCE_API_TOKEN", "")
     
+    # Incident search: how often to copy incidents from ServiceNow. 0 = only at start-up.
+    INCIDENT_REFRESH_MINUTES: float = float(os.getenv("INCIDENT_REFRESH_MINUTES", "60"))
+    # The same log message creates at most one automatic incident in this period.
+    INCIDENT_DEDUP_HOURS: float = float(os.getenv("INCIDENT_DEDUP_HOURS", "24"))
+
     # AWS Guardrail Configuration
-    GUARDRAIL_IDENTIFIER: str = os.getenv("GUARDRAIL_IDENTIFIER", "")
-    GUARDRAIL_VERSION: str = os.getenv("GUARDRAIL_VERSION", "")
+    GUARDRAIL_IDENTIFIER: str = os.getenv("GUARDRAIL_IDENTIFIER") or "aig3f2568t21"
+    GUARDRAIL_REGION: str = os.getenv("GUARDRAIL_REGION") or "ap-south-1"
+    GUARDRAIL_VERSION: str = os.getenv("GUARDRAIL_VERSION") or "1"
     
     @classmethod
     def validate(cls) -> None:

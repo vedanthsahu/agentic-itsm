@@ -8,8 +8,8 @@ from config import config
 
 router = APIRouter()
 
-@log_execution_time(logger_method='info')
 @router.delete("/knowledge-base/clear")
+@log_execution_time(logger_method='info')
 async def clear_knowledge_base():
     """Clear all documents and embeddings from the knowledge base."""
     enhanced_logger.info("Request received to clear the knowledge base.")
@@ -56,8 +56,8 @@ async def clear_knowledge_base():
         )
         raise HTTPException(status_code=500, detail=f"Failed to clear knowledge base: {str(e)}")
 
-@log_execution_time(logger_method='info')
 @router.get("/knowledge-base/stats")
+@log_execution_time(logger_method='info')
 async def get_knowledge_base_stats():
     """Get statistics about the current knowledge base."""
     enhanced_logger.info("Request received for knowledge base statistics.")

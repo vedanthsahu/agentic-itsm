@@ -15,8 +15,8 @@ from logger import enhanced_logger, log_execution_time
 router = APIRouter()
 
 
-@log_execution_time(logger_method='info')
 @router.post("/asksnowlive")
+@log_execution_time(logger_method='info')
 async def ask_question(request: QuestionRequest):
     """Handle all ServiceNow chat interactions."""
     session_id = request.session_id or str(ObjectId())

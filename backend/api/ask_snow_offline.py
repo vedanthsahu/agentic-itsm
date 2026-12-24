@@ -64,8 +64,8 @@ async def get_user_permissions_filter(user_id: str) -> str:
     return final_filter
 
 
-@log_execution_time(logger_method='info')
 @router.post("/asksnowoffline")
+@log_execution_time(logger_method='info')
 async def ask_question(request: QuestionRequest):
     """Ask a question and get an answer based on uploaded documents and user permissions."""
     session_id = request.session_id or str(ObjectId())

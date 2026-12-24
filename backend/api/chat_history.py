@@ -9,8 +9,8 @@ from logger import enhanced_logger, log_execution_time
 
 router = APIRouter()
 
-@log_execution_time(logger_method='info')
 @router.get("/chat-history/{session_id}")
+@log_execution_time(logger_method='info')
 async def get_chat_history_endpoint(
     session_id: str,
     model_enum: Optional[str] = Query(None, description="Model enum (e.g., 'ask', 'ask_snow', 'ask_graph')"),
@@ -55,8 +55,8 @@ async def get_chat_history_endpoint(
         )
         raise HTTPException(status_code=500, detail=f"Failed to get chat history: {str(e)}")
 
-@log_execution_time(logger_method='info')
 @router.delete("/chat-history/{session_id}")
+@log_execution_time(logger_method='info')
 async def clear_chat_history_endpoint(
     session_id: str,
     model_enum: Optional[str] = Query(None, description="Model enum (e.g., 'ask', 'ask_snow', 'ask_graph')"),

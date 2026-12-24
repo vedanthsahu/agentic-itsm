@@ -5,8 +5,8 @@ from logger import enhanced_logger, log_execution_time
  
 router = APIRouter()
 
-@log_execution_time(logger_method='info')
 @router.get("/snow_categories")
+@log_execution_time(logger_method='info')
 async def get_snow_categories():
     try:
         db = get_database()

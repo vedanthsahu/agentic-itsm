@@ -96,8 +96,8 @@ async def get_user_permissions_filter(user_email: str) -> str:
     return final_filter
 
 
-@log_execution_time(logger_method='info')
 @router.post("/query")
+@log_execution_time(logger_method='info')
 async def ask_question(request: QuestionRequest,
                        guardrail_enabled_input: bool = Header(True, alias="X-Guardrail-PIIMASKING-Input"),
                        guardrail_enabled_output: bool = Header(True, alias="X-Guardrail-PIIMASKING-Output"),):
@@ -121,8 +121,11 @@ async def ask_question(request: QuestionRequest,
                 }   
 
             enhanced_logger.info(f"[DONE] [Guardrail] Guardrail Approved User Question...")
-        # Ensure Milvus is ready
-        await ensure_milvus_loaded()
+        # Prepare Milvus. If it is down, the other sources can still answer.
+        try:
+            await ensure_milvus_loaded()
+        except Exception as e:
+            enhanced_logger.warning(f"Milvus is not available, continuing without it: {e}")
         
         # 1. Get the base security filter expression for the user
         security_filter = await get_user_permissions_filter(request.user_email)

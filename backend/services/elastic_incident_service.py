@@ -1,5 +1,6 @@
 #eS
 # services/elastic_incident_service.py
+import asyncio
 import os
 from elasticsearch import Elasticsearch
 from elasticsearch.exceptions import ConnectionError, NotFoundError, RequestError
@@ -74,6 +75,20 @@ def index_incidents() -> dict:
         return {"error": f"Elasticsearch connection failed: {ce}"}
     except Exception as e:
         return {"error": str(e)}
+
+
+async def refresh_incidents(interval_minutes: float) -> None:
+    """Index incidents now and then every `interval_minutes`; 0 means only once. Never raises."""
+    while True:
+        try:
+            result = await asyncio.to_thread(index_incidents)
+            if isinstance(result, dict) and "error" in result:
+                enhanced_logger.warning(f"Incidents were not indexed: {result['error']}")
+        except Exception as e:
+            enhanced_logger.warning(f"Incidents were not indexed: {e}")
+        if interval_minutes <= 0:
+            return
+        await asyncio.sleep(interval_minutes * 60)
 
 
 def build_incident_query(keyword: str) -> dict:

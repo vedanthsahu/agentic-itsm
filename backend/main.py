@@ -24,6 +24,7 @@ from api.listen import mount_socketio_app
 from api.cloudwatch_insights_api import router as logging_router
 from api.cloudwatch_incident_automate_api import router as incident_automate_router
 from api.raise_exception_api import router as raise_exception_router
+from api.health import router as health_router
 
 from utils.database import connect_to_mongo, close_mongo_connection
 from services.embedding_service import get_retrieval_model
@@ -33,7 +34,7 @@ from services.reranker_service import get_reranker
 from logger import enhanced_logger
 from config import config
 from api.feedback import router as feedback_router
-from services.elastic_incident_service import index_incidents
+from services.elastic_incident_service import refresh_incidents
 
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
@@ -110,23 +111,29 @@ app.include_router(web_ingest_router, prefix="/api", tags=["Web Scraper"])
 app.include_router(logging_router, tags=["Logging Services"])
 app.include_router(incident_automate_router, tags=["Incident Automation"])
 app.include_router(raise_exception_router, tags=["Error Simulation"])
+app.include_router(health_router, tags=["Health Check"])
 
 # 4. Define Startup and Shutdown Events
 @app.on_event("startup")
 async def startup_event():
     enhanced_logger.info("Application startup...")
     connect_to_mongo()
-    index_incidents()
+    # Runs in the background: a slow ServiceNow or Elasticsearch must not delay start-up
+    app.state.incident_refresh = asyncio.create_task(refresh_incidents(config.INCIDENT_REFRESH_MINUTES))
     get_retrieval_model()
     get_llm()
     get_reranker()
-    get_confluence_client()
+    try:
+        get_confluence_client()
+    except Exception:
+        enhanced_logger.warning("Continuing without Confluence.")
     # asyncio.create_task(load_models_async())
     enhanced_logger.info("Application startup complete.")
 
 @app.on_event("shutdown")
-def shutdown_event():
+async def shutdown_event():
     enhanced_logger.info("Application shutdown...")
+    app.state.incident_refresh.cancel()
     close_mongo_connection()
     enhanced_logger.info("Application shutdown complete.")
 

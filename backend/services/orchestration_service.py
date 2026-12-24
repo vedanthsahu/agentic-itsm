@@ -5,6 +5,7 @@ import time
 from typing import List, Annotated, TypedDict, Dict, Any, Optional
 from datetime import datetime
 from dataclasses import dataclass
+from fastapi import HTTPException
 from pydantic import BaseModel, Field
 from enum import Enum
 
@@ -88,14 +89,22 @@ NODE_RETRY_POLICY = RetryPolicy(
 # Helper to prevent one failure from stopping the whole graph.
 # If a fetcher fails, we catch the error and return empty docs.
 async def safe_fetch(node_name: str, fetch_logic) -> Dict[str, Any]:
-    try:
-        # Execute the actual fetching logic
-        return await fetch_logic()
-    except Exception as e:
-        print(f"[WARN] [RESILIENCE] {node_name} failed after retries. Error: {str(e)}")
-        print(f"[WARN] [RESILIENCE] Skipping {node_name} and continuing workflow.")
-        # Return empty list so the graph continues without this source
-        return {"raw_docs": []}
+    policy = NODE_RETRY_POLICY
+    wait = policy.initial_interval
+    for attempt in range(1, policy.max_attempts + 1):
+        try:
+            return await fetch_logic()
+        except Exception as e:
+            enhanced_logger.warning(f"[RESILIENCE] {node_name} attempt {attempt} failed: {e}")
+            # An HTTPException is a final answer from the service layer, not a temporary error
+            if isinstance(e, HTTPException) or attempt == policy.max_attempts:
+                break
+        await asyncio.sleep(wait)
+        wait = min(wait * policy.backoff_factor, policy.max_interval)
+
+    enhanced_logger.warning(f"[RESILIENCE] Skipping {node_name} and continuing workflow.")
+    # Return empty list so the graph continues without this source
+    return {"raw_docs": []}
 
 # --- 4. Node Definitions with Safe Execution ---
 async def node_contextualize(state: AgentState):
@@ -751,17 +760,16 @@ _COMPILED_APP = None
 def build_resilient_graph():
     workflow = StateGraph(AgentState)
 
-    # Add Nodes with the RETRY POLICY
-    # We apply the retry policy specifically to external fetchers
+    # The external fetchers retry inside safe_fetch, using NODE_RETRY_POLICY
     workflow.add_node("node_contextualize", node_contextualize)
     workflow.add_node("node_classifier", node_classifier)
     workflow.add_node("node_greeting", node_greeting)
     # workflow.add_node("node_clarifier", node_clarifier) # New Node
     
-    workflow.add_node("node_servicenow", node_servicenow, retry=NODE_RETRY_POLICY)
-    workflow.add_node("node_confluence", node_confluence, retry=NODE_RETRY_POLICY)
-    workflow.add_node("node_milvus", node_milvus, retry=NODE_RETRY_POLICY)
-    workflow.add_node("node_cloudwatch", node_cloudwatch, retry=NODE_RETRY_POLICY)
+    workflow.add_node("node_servicenow", node_servicenow)
+    workflow.add_node("node_confluence", node_confluence)
+    workflow.add_node("node_milvus", node_milvus)
+    workflow.add_node("node_cloudwatch", node_cloudwatch)
     
     workflow.add_node("node_synthesizer", node_synthesizer)
 

@@ -8,8 +8,8 @@ from logger import enhanced_logger, log_execution_time
 
 router = APIRouter()
 
-@log_execution_time(logger_method='info')
 @router.get("/files")
+@log_execution_time(logger_method='info')
 async def list_files():
     """List all uploaded files in the knowledge base."""
     enhanced_logger.info("Request received to list all files.")
@@ -37,8 +37,8 @@ async def list_files():
         enhanced_logger.exception("An error occurred while listing files.", exc_info=e)
         raise HTTPException(status_code=500, detail="An internal error occurred while listing files.")
 
-@log_execution_time(logger_method='info')
 @router.get("/files/download/{file_id}")
+@log_execution_time(logger_method='info')
 async def download_file(file_id: str):
     """Download a specific file by its ID."""
     enhanced_logger.info(f"Request received to download file with ID: {file_id}")
@@ -71,8 +71,8 @@ async def download_file(file_id: str):
         enhanced_logger.exception(f"An error occurred while downloading file with ID: {file_id}", exc_info=e)
         raise HTTPException(status_code=500, detail="An internal error occurred while downloading the file.")
 
-@log_execution_time(logger_method='info')
 @router.delete("/files/{file_id}")
+@log_execution_time(logger_method='info')
 async def delete_file(file_id: str):
     """Delete a specific file and its associated embeddings from the knowledge base."""
     enhanced_logger.info(f"Request received to delete file with ID: {file_id}")

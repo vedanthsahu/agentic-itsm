@@ -23,8 +23,8 @@ def normalize_input(val: Union[str, List[str]]) -> List[str]:
         return [str(x).strip() for x in val]
     return []
 
-@log_execution_time(logger_method='info')
 @router.post("/upload")
+@log_execution_time(logger_method='info')
 async def upload_files(
     tenant_id: str = Form(...),
     email_id: str = Form(...),

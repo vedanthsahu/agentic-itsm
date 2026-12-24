@@ -20,8 +20,8 @@ router = APIRouter()
 #     return ""
 
 
-@log_execution_time(logger_method='info')
 @router.post("/ask_graph")
+@log_execution_time(logger_method='info')
 async def ask_graph_question(request: QuestionRequest):
     """Ask a question and get an answer based on the graph database."""
     session_id = request.session_id or str(ObjectId())

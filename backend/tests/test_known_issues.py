@@ -54,6 +54,8 @@ def _load_twice(monkeypatch):
     class Client:
         rows = []
         async def insert(self, collection_name, data): self.rows.extend(data)
+        async def query(self, collection_name, filter, output_fields):
+            return [row for row in self.rows if f'"{row["mongo_id"]}"' in filter]
 
     monkeypatch.setattr(utils.database, "get_database", Database)
 
@@ -67,12 +69,10 @@ def _load_twice(monkeypatch):
     return Client.rows
 
 
-@known_bug("every process start inserts the MongoDB embeddings again")
 def test_restart_does_not_duplicate_vectors(monkeypatch):
     assert len(_load_twice(monkeypatch)) == 1
 
 
-@known_bug("migrated rows lose tenant_id/category, so filtered searches miss them")
 def test_migrated_rows_keep_tenant(monkeypatch):
     assert all("tenant_id" in row for row in _load_twice(monkeypatch))
 

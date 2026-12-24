@@ -13,8 +13,8 @@ router = APIRouter()
 
 DEEPGRAM_API_KEY = os.getenv("DEEPGRAM_API_KEY")
 
-@log_execution_time(logger_method='info')
 @router.post("/transcribe")
+@log_execution_time(logger_method='info')
 async def transcribe_audio_endpoint(file: UploadFile = File(...)):
     """Transcribe audio using Deepgram API."""
     enhanced_logger.info(f"Request received to transcribe audio file: {file.filename}")
@@ -30,8 +30,8 @@ async def transcribe_audio_endpoint(file: UploadFile = File(...)):
         )
         raise HTTPException(status_code=500, detail=f"Audio transcription failed: {str(e)}")
 
-@log_execution_time(logger_method='info')
 @router.post("/voice-search")
+@log_execution_time(logger_method='info')
 async def voice_search_question_endpoint(payload: dict):
     """Handle voice search question with TTS response."""
     question = payload.get("question")
@@ -46,6 +46,8 @@ async def voice_search_question_endpoint(payload: dict):
         result = await voice_search_question(question, session_id)
         enhanced_logger.info(f"Successfully completed voice search for session_id: {session_id}")
         return result
+    except HTTPException:
+        raise
     except Exception as e:
         enhanced_logger.exception(
             "Voice search failed",

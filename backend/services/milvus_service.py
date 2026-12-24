@@ -1,11 +1,19 @@
 import asyncio
+import json
 from typing import List, Optional, Dict, Any
 import numpy as np
+from fastapi import HTTPException
 from pymilvus import AsyncMilvusClient, DataType
 import hashlib
 
 from logger import enhanced_logger, log_execution_time
 from config import config
+
+
+def search_unavailable() -> HTTPException:
+    """Tells the caller that search is down, instead of letting it look like "nothing found"."""
+    return HTTPException(status_code=503, detail="Document search is temporarily unavailable. Please try again later.")
+
 
 class MilvusManager:
     """
@@ -92,7 +100,10 @@ class MilvusManager:
             async for doc in cursor:
                 embedding = doc.get("embedding")
                 if isinstance(embedding, list) and len(embedding) == self.EMBEDDING_DIM:
+                    # Without tenant_id and category, filtered searches cannot find the row.
+                    access = {key: doc[key] for key in ("tenant_id", "category") if doc.get(key)}
                     entities.append({
+                        **access,
                         "text": doc.get("text", ""),
                         "filename": doc.get("filename", "Unknown"),
                         "file_id": str(doc.get("file_id", "")),
@@ -111,6 +122,14 @@ class MilvusManager:
                 if force_reload:
                     await self.client.delete(collection_name=self.COLLECTION_NAME, filter="")
                 
+                else:
+                    existing = await self._existing_mongo_ids([e["mongo_id"] for e in entities])
+                    entities = [e for e in entities if e["mongo_id"] not in existing]
+                    if not entities:
+                        enhanced_logger.info("All MongoDB embeddings are already in Milvus.")
+                        self._current_data_hash = await self._calculate_data_hash()
+                        self._is_loaded = True
+
                 # Insert new data
                 if entities:
                     await self.client.insert(collection_name=self.COLLECTION_NAME, data=entities)
@@ -123,6 +142,19 @@ class MilvusManager:
             except Exception as e:
                 enhanced_logger.exception("Failed to load embeddings into Milvus", exc_info=e)
                 raise
+
+    async def _existing_mongo_ids(self, mongo_ids: List[str], batch_size: int = 500) -> set:
+        """Which of these MongoDB rows were already copied to Milvus by an earlier start."""
+        existing = set()
+        for start in range(0, len(mongo_ids), batch_size):
+            batch = mongo_ids[start:start + batch_size]
+            rows = await self.client.query(
+                collection_name=self.COLLECTION_NAME,
+                filter=f"mongo_id in {json.dumps(batch)}",
+                output_fields=["mongo_id"],
+            )
+            existing.update(row["mongo_id"] for row in rows)
+        return existing
 
     async def _calculate_data_hash(self) -> str:
         """Calculate hash of current data state from MongoDB."""
@@ -212,7 +244,7 @@ class MilvusManager:
             
         except Exception as e:
             enhanced_logger.exception("Failed to search in Milvus", exc_info=e)
-            return []
+            raise search_unavailable() from e
 
     @log_execution_time(logger_method='info')
     async def insert_embeddings(self, embeddings_data: List[Dict]) -> None:
@@ -337,7 +369,10 @@ async def get_milvus_manager() -> MilvusManager:
     """Helper to get and cache the async-initialized manager instance."""
     global _milvus_manager_instance
     if _milvus_manager_instance is None:
-        _milvus_manager_instance = await MilvusManager.get_instance()
+        try:
+            _milvus_manager_instance = await MilvusManager.get_instance()
+        except Exception as e:
+            raise search_unavailable() from e
     return _milvus_manager_instance
 
 

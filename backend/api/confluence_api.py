@@ -12,8 +12,8 @@ from logger import enhanced_logger, log_execution_time
 router = APIRouter()
 
 
-@log_execution_time(logger_method='info')
 @router.post("/confluence-api")
+@log_execution_time(logger_method='info')
 async def ask_confluence_question(request: QuestionRequest):
     """Ask a question and get an answer based on Confluence knowledge base."""
     session_id = request.session_id or str(ObjectId())

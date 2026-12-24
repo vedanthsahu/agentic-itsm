@@ -1,7 +1,8 @@
 import boto3
 import os
 from typing import Any
-from config import Config
+from config import config
+from logger import enhanced_logger
 
 # Check if guardrail should be skipped (for local development)
 SKIP_GUARDRAIL = os.getenv("SKIP_GUARDRAIL", "false").lower() == "true"
@@ -12,7 +13,7 @@ _client = None
 def _get_client():
     global _client
     if _client is None:
-        _client = boto3.client("bedrock-runtime", region_name='ap-south-1')
+        _client = boto3.client("bedrock-runtime", region_name=config.GUARDRAIL_REGION)
     return _client
 
 
@@ -39,8 +40,8 @@ def apply_aws_guardrail(input: str) -> dict[str, Any]:
     try:
         client = _get_client()
         response = client.apply_guardrail(
-            guardrailIdentifier="aig3f2568t21",
-            guardrailVersion="1",
+            guardrailIdentifier=config.GUARDRAIL_IDENTIFIER,
+            guardrailVersion=config.GUARDRAIL_VERSION,
             source="INPUT",
             #outputScope="INTERVENTIONS",
             content=__normalize_messages(input),
@@ -49,7 +50,7 @@ def apply_aws_guardrail(input: str) -> dict[str, Any]:
         # Handle AWS credential errors gracefully
         error_msg = str(e)
         if "security token" in error_msg.lower() or "credentials" in error_msg.lower() or "UnrecognizedClientException" in error_msg:
-            print(f"[GUARDRAIL] Skipped - AWS credentials not configured (local development).")
+            enhanced_logger.warning("[GUARDRAIL] NOT CHECKED: AWS credentials are missing or invalid.")
             return result
         # Re-raise other unexpected errors
         raise

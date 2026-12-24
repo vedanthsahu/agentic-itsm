@@ -448,7 +448,7 @@ class Session:
             await ensure_milvus_loaded()
 
             sec_filter = await get_user_permissions_filter(self.user_email)
-            final_filter = f"({sec_filter}) and (NOT filename LIKE '%.csv' and NOT filename LIKE '%.xlsx')"
+            final_filter = f"({sec_filter}) and (NOT filename LIKE '%.csv' and NOT filename LIKE '%.xls' and NOT filename LIKE '%.xlsx')"
 
             chat_history = get_chat_history(
                 self.session_id,

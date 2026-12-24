@@ -938,8 +938,13 @@ async def generate_info_retrieval_node(state: GraphState) -> GraphState:
     end = min(offset + WINDOW_SIZE, len(cached))
     window = cached[offset:end]
 
+    if not window and use_cache_window:
+        msg = "<div><i>Sorry! No more unique tickets available...</i></div>"
+        new_state = {**state, "generation": msg}
+        return {**new_state, "generation": _persist_state_into_html(new_state, msg)}
+
     if not window:
-        enhanced_logger.info("Cache exhausted ::: refetching")
+        enhanced_logger.info("Nothing found ::: searching again")
         try:
             result = await asyncio.to_thread(search_incidents, last_query)
 

@@ -470,6 +470,8 @@ def log_execution_time(logger_method: str = "debug"):
             )
 
         def log_failure(start_time, e):
+            if getattr(e, "status_code", 500) < 500:
+                return  # an expected answer to the caller (such as 403), not a failure
             enhanced_logger.exception(
                 f"Function {func.__name__} failed",
                 exc_info=e,
