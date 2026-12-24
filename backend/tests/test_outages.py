@@ -176,3 +176,74 @@ def test_incident_refresh_can_be_limited_to_startup(monkeypatch):
     monkeypatch.setattr(service, "index_incidents", lambda: runs.append(1))
     asyncio.run(asyncio.wait_for(service.refresh_incidents(interval_minutes=0), timeout=5))
     assert runs == [1]
+
+
+@pytest.fixture
+def silent_milvus(monkeypatch):
+    """A Milvus that never answers, which is how the real client behaves when the server is down."""
+    import services.milvus_service as service
+    clients = []
+
+    class Client:
+        def __init__(self, **kwargs):
+            self.closed = False
+            clients.append(self)
+
+        async def has_collection(self, **kwargs):
+            await asyncio.Event().wait()
+
+        async def close(self):
+            self.closed = True
+
+    monkeypatch.setattr(service, "AsyncMilvusClient", Client)
+    monkeypatch.setattr(service, "_milvus_manager_instance", None)
+    monkeypatch.setattr(service.MilvusManager, "_instance", None)
+    monkeypatch.setattr(service.MilvusManager, "_creation_lock", asyncio.Lock())
+    monkeypatch.setattr(service, "_retry_connection_at", 0.0, raising=False)
+    monkeypatch.setattr(service.config, "MILVUS_CONNECT_TIMEOUT_SECONDS", 0.05, raising=False)
+    return service, clients
+
+
+def test_milvus_that_does_not_answer_gives_503(silent_milvus):
+    """every document question waited forever."""
+    service, clients = silent_milvus
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(asyncio.wait_for(service.get_milvus_manager(), timeout=2))
+    assert error.value.status_code == 503
+    assert clients[0].closed
+
+
+def test_requests_during_an_outage_do_not_each_wait(silent_milvus):
+    service, clients = silent_milvus
+
+    async def scenario():
+        return await asyncio.gather(*(service.get_milvus_manager() for _ in range(5)), return_exceptions=True)
+
+    results = asyncio.run(asyncio.wait_for(scenario(), timeout=2))
+    assert [r.status_code for r in results] == [503] * 5
+    assert len(clients) == 1
+
+
+def test_milvus_is_tried_again_after_the_pause(silent_milvus, monkeypatch):
+    service, clients = silent_milvus
+    monkeypatch.setattr(service, "RECONNECT_PAUSE_SECONDS", 0)
+    for _ in range(2):
+        with pytest.raises(HTTPException):
+            asyncio.run(service.get_milvus_manager())
+    assert len(clients) == 2
+
+
+def test_search_has_a_time_limit():
+    """Without one, the Milvus client retries for minutes when the server goes away."""
+    from services.milvus_service import MilvusManager
+    calls = []
+
+    class Client:
+        async def search(self, **kwargs):
+            calls.append(kwargs)
+            return [[]]
+
+    manager = MilvusManager()
+    manager.client = Client()
+    asyncio.run(manager.search_similar_vectors([0.0]))
+    assert calls[0]["timeout"] > 0

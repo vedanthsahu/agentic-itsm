@@ -13,7 +13,7 @@ from langgraph.graph import StateGraph, END
 
 
 from utils.custom_chat_history import CustomMongoDBChatMessageHistory
-from services.elastic_incident_service import search_incidents
+from services.elastic_incident_service import INDEX_MISSING, search_incidents
 from utils.llm_service import get_llm
 from logger import enhanced_logger, log_execution_time
 from services.snow_fetch_closed_incidents_service import get_closed_incidents
@@ -928,6 +928,8 @@ async def generate_info_retrieval_node(state: GraphState) -> GraphState:
                     "Error in Elasticsearch fetch", exc_info=e
                 )
                 msg = "Failed to retrieve incident data."
+                if str(e) == INDEX_MISSING:
+                    msg = "Incident data has not been imported yet. Please try again in a few minutes."
                 new_state = {**state, "generation": msg}
                 html = _persist_state_into_html(new_state, msg)
                 return {**new_state, "generation": html}

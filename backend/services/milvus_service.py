@@ -1,5 +1,6 @@
 import asyncio
 import json
+import time
 from typing import List, Optional, Dict, Any
 import numpy as np
 from fastapi import HTTPException
@@ -8,6 +9,11 @@ import hashlib
 
 from logger import enhanced_logger, log_execution_time
 from config import config
+
+
+# After a failed connection, requests fail at once for this long instead of each waiting for the timeout.
+RECONNECT_PAUSE_SECONDS = 10
+_retry_connection_at = 0.0
 
 
 def search_unavailable() -> HTTPException:
@@ -41,11 +47,18 @@ class MilvusManager:
         Asynchronously gets the singleton instance, creating and initializing it
         on the first call.
         """
+        global _retry_connection_at
         if cls._instance is None:
             async with cls._creation_lock:
                 if cls._instance is None:
+                    if time.monotonic() < _retry_connection_at:
+                        raise ConnectionError("Milvus did not answer a moment ago")
                     instance = cls()
-                    await instance._initialize_client()
+                    try:
+                        await instance._initialize_client()
+                    except Exception:
+                        _retry_connection_at = time.monotonic() + RECONNECT_PAUSE_SECONDS
+                        raise
                     cls._instance = instance
                     enhanced_logger.info("MilvusManager singleton created.")
         return cls._instance
@@ -56,8 +69,13 @@ class MilvusManager:
             uri = f"http://{self.MILVUS_HOST}:{self.MILVUS_PORT}"
             self.client = AsyncMilvusClient(uri=uri)
             
-            # Check if collection exists and create if not
-            if not await self.client.has_collection(collection_name=self.COLLECTION_NAME):
+            # Check if collection exists and create if not. This is the first call that connects, and
+            # the client itself waits forever for a server that is down.
+            exists = await asyncio.wait_for(
+                self.client.has_collection(collection_name=self.COLLECTION_NAME),
+                timeout=config.MILVUS_CONNECT_TIMEOUT_SECONDS,
+            )
+            if not exists:
                 enhanced_logger.info(f"Creating Milvus collection: {self.COLLECTION_NAME}")
                 await self.client.create_collection(
                     collection_name=self.COLLECTION_NAME,
@@ -72,6 +90,8 @@ class MilvusManager:
                 
         except Exception as e:
             enhanced_logger.exception("Failed to initialize Milvus client", exc_info=e)
+            if self.client is not None:
+                await self.client.close()
             raise
 
     @log_execution_time(logger_method='debug')
@@ -210,6 +230,7 @@ class MilvusManager:
                 data=[query_vector],
                 limit=top_k,
                 filter=filter_expression,
+                timeout=config.MILVUS_SEARCH_TIMEOUT_SECONDS,
                 output_fields=["text", "filename", "file_id", "chunk_index", "tenant_id", "category", 
                              "page_number", "section_path", "linked_page_ids", "pdf_id", "covered_pages"]
             )

@@ -9,6 +9,7 @@ from logger import enhanced_logger
 
 ES_HOST = os.getenv("ES_HOST", "http://localhost:9200")
 ES_INDEX = os.getenv("ES_INDEX", "snow_incidents")
+INDEX_MISSING = f"Index '{ES_INDEX}' does not exist. Run indexing first."
 
 # Extra weight for exactly matching words. 0 keeps the original query, where a near-miss
 # spelling counts as much as the exact word. 2 gave better ranking on public benchmarks;
@@ -116,7 +117,7 @@ def search_incidents(keyword: str):
 
     try:
         if not es.indices.exists(index=ES_INDEX):
-            return {"error": f"Index '{ES_INDEX}' does not exist. Run indexing first."}
+            return {"error": INDEX_MISSING}
 
         res = es.search(index=ES_INDEX, query=build_incident_query(keyword), size=10)
         hits = res["hits"]["hits"]

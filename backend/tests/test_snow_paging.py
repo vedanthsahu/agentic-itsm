@@ -30,7 +30,7 @@ def _ask(monkeypatch, text, cached, offset, found=()):
     async def keywords(query): return query
     def search(keyword):
         searches.append(keyword)
-        return list(found)
+        return found if isinstance(found, dict) else list(found)
 
     monkeypatch.setattr(live, "humanize_incident_card", card)
     monkeypatch.setattr(live, "extract_keywords", keywords)
@@ -54,3 +54,15 @@ def test_unknown_incident_number_falls_back_to_search(monkeypatch):
     result, searches = _ask(monkeypatch, "INC0012345", [], offset=0, found=[{"Number": "INC0012345"}])
     assert searches == ["INC0012345"]
     assert "INC0012345" in result["generation"]
+
+
+def test_search_before_the_first_import_says_so(monkeypatch):
+    """Right after the first start there is no incident index yet."""
+    from services.elastic_incident_service import INDEX_MISSING
+    result, _ = _ask(monkeypatch, "vpn drops", [], offset=0, found={"error": INDEX_MISSING})
+    assert "not been imported yet" in result["generation"]
+
+
+def test_other_search_errors_keep_the_general_message(monkeypatch):
+    result, _ = _ask(monkeypatch, "vpn drops", [], offset=0, found={"error": "connection refused"})
+    assert "Failed to retrieve incident data." in result["generation"]

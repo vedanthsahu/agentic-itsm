@@ -20,6 +20,8 @@ class Config:
     # Milvus Configuration
     MILVUS_HOST: str = os.getenv("MILVUS_HOST", "localhost")
     MILVUS_PORT: int = int(os.getenv("MILVUS_PORT", "19530"))
+    MILVUS_CONNECT_TIMEOUT_SECONDS: float = float(os.getenv("MILVUS_CONNECT_TIMEOUT_SECONDS", "4"))
+    MILVUS_SEARCH_TIMEOUT_SECONDS: float = float(os.getenv("MILVUS_SEARCH_TIMEOUT_SECONDS", "30"))
     MILVUS_COLLECTION_NAME: str = os.getenv("MILVUS_COLLECTION_NAME", "itsm_documents")
     
     # Embedding Configuration
