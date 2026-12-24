@@ -1,3 +1,4 @@
+import asyncio
 import numpy as np
 from typing import List, Tuple, TypedDict, Literal,Dict, Any
 from pydantic import BaseModel, Field
@@ -55,7 +56,7 @@ async def retrieve_documents(question: str, filter_expression: str) -> List[dict
     enhanced_logger.info(f"Retrieving documents for question: '{question}' with filter: '{filter_expression}'")
     
     retrieval_model = get_retrieval_model()
-    query_embedding = retrieval_model.encode(question, convert_to_tensor=False)
+    query_embedding = await asyncio.to_thread(retrieval_model.encode, question, convert_to_tensor=False)
     
     # Search for similar vectors in Milvus, passing the filter
     retrieved_docs = await search_similar_vectors(
@@ -70,7 +71,7 @@ async def retrieve_documents(question: str, filter_expression: str) -> List[dict
         return []
 
     # Rerank the documents using the reranker
-    reranked_docs = rerank_documents(question, retrieved_docs, top_k=config.RERANK_TOP_K)
+    reranked_docs = await rerank_documents(question, retrieved_docs, top_k=config.RERANK_TOP_K)
     enhanced_logger.info(f"After reranking, keeping top {len(reranked_docs)} documents.")
     
     return reranked_docs

@@ -1,3 +1,4 @@
+import asyncio
 import requests
 import base64
 import os
@@ -18,7 +19,8 @@ async def transcribe_audio(file: UploadFile):
     enhanced_logger.info(f"Transcribing audio file: {file.filename}")
     try:
         audio_bytes = await file.read()
-        response = requests.post(
+        response = await asyncio.to_thread(
+            requests.post,
             "https://api.deepgram.com/v1/listen",
             headers={
                 "Authorization": f"Token {config.DEEPGRAM_API_KEY}",
@@ -61,7 +63,8 @@ async def voice_search_question(question: str, session_id: str = None):
         
         # Deepgram TTS
         enhanced_logger.info("Generating TTS audio for the answer.")
-        tts_response = requests.post(
+        tts_response = await asyncio.to_thread(
+            requests.post,
             "https://api.deepgram.com/v1/speak",
             headers={
                 "Authorization": f"Token {config.DEEPGRAM_API_KEY}",
