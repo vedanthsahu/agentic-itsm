@@ -480,6 +480,9 @@ async def node_clarifier(state: AgentState):
     # This becomes the final response to the user for this turn
     return {"final_response": response.content}
 
+ALL_AGENTS = ["node_servicenow", "node_confluence", "node_milvus", "node_cloudwatch"]
+
+
 def route_intent(state: AgentState) -> List[str]:
     intent = state["intent"]
     confidence = state["confidence"]
@@ -491,10 +494,9 @@ def route_intent(state: AgentState) -> List[str]:
     if intent == "greeting":
         return ["node_greeting"]
     
-    # 2. General Query -> Ask for Clarification (Human-in-the-loop simulation)
+    # 2. General Query -> Search everywhere
     if intent == "general_query":
-        # return ["node_clarifier"]
-        return ['node_servicenow', 'node_confluence', 'node_milvus', 'node_cloudwatch']
+        return ALL_AGENTS
     
     # 3. Product Query
     if intent == "product_query":
@@ -517,17 +519,11 @@ def route_intent(state: AgentState) -> List[str]:
                 if search_all or "cloudwatch" in target_agents:
                     selected_agents.append("node_cloudwatch")
                 
-            if not selected_agents:
-                return ['node_servicenow', 'node_confluence', 'node_milvus', 'node_cloudwatch']
-            
-            return selected_agents
-        
-        # Low Confidence: Ask for clarification
-        else:
-            return ["node_clarifier"]
-            
-    # Fallback
-    return ["node_clarifier"]
+            return selected_agents or ALL_AGENTS
+
+    # Low confidence or an unknown label -> Search everywhere.
+    # node_clarifier is not part of the graph, so returning it here would raise a KeyError.
+    return ALL_AGENTS
 
 async def node_greeting(state: AgentState):
     return {"final_response": "Hi! How can I help?"}
