@@ -1,6 +1,9 @@
 import logging
 import os
 import datetime
+import functools
+import inspect
+import time
 from pathlib import Path
 from typing import Dict, Any, List, Optional, Union
 import sys
@@ -454,35 +457,51 @@ enhanced_logger = EnhancedLogger()
 
 # Decorator for logging function execution time
 def log_execution_time(logger_method: str = "debug"):
-    """Decorator to log function execution time"""
+    """Decorator to log function execution time. Async functions are timed until they finish."""
     def decorator(func):
-        def wrapper(*args, **kwargs):
-            import time
-            start_time = time.time()
-            try:
-                result = func(*args, **kwargs)
-                execution_time = time.time() - start_time
-                getattr(enhanced_logger, logger_method)(
-                    f"Function {func.__name__} executed successfully",
-                    extra_data={
-                        "function_name": func.__name__,
-                        "execution_time_seconds": round(execution_time, 3),
-                        "timestamp": datetime.datetime.utcnow().isoformat()
-                    }
-                )
+        def log_success(start_time):
+            getattr(enhanced_logger, logger_method)(
+                f"Function {func.__name__} executed successfully",
+                extra_data={
+                    "function_name": func.__name__,
+                    "execution_time_seconds": round(time.time() - start_time, 3),
+                    "timestamp": datetime.datetime.utcnow().isoformat()
+                }
+            )
+
+        def log_failure(start_time, e):
+            enhanced_logger.exception(
+                f"Function {func.__name__} failed",
+                exc_info=e,
+                extra_data={
+                    "function_name": func.__name__,
+                    "execution_time_seconds": round(time.time() - start_time, 3),
+                    "error": str(e),
+                    "timestamp": datetime.datetime.utcnow().isoformat()
+                }
+            )
+
+        if inspect.iscoroutinefunction(func):
+            @functools.wraps(func)
+            async def wrapper(*args, **kwargs):
+                start_time = time.time()
+                try:
+                    result = await func(*args, **kwargs)
+                except Exception as e:
+                    log_failure(start_time, e)
+                    raise
+                log_success(start_time)
                 return result
-            except Exception as e:
-                execution_time = time.time() - start_time
-                enhanced_logger.exception(
-                    f"Function {func.__name__} failed",
-                    exc_info=e,
-                    extra_data={
-                        "function_name": func.__name__,
-                        "execution_time_seconds": round(execution_time, 3),
-                        "error": str(e),
-                        "timestamp": datetime.datetime.utcnow().isoformat()
-                    }
-                )
-                raise
+        else:
+            @functools.wraps(func)
+            def wrapper(*args, **kwargs):
+                start_time = time.time()
+                try:
+                    result = func(*args, **kwargs)
+                except Exception as e:
+                    log_failure(start_time, e)
+                    raise
+                log_success(start_time)
+                return result
         return wrapper
     return decorator
