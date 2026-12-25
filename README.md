@@ -15,6 +15,7 @@ CloudWatch logs. It can also create ServiceNow tickets, and has a voice interfac
 
 ## Start here
 
+- **Where it is going:** [docs/ROADMAP.md](docs/ROADMAP.md)
 - **Run it:** [docs/SETUP.md](docs/SETUP.md)
 - **How it works:** [docs/engineering/ARCHITECTURE.md](docs/engineering/ARCHITECTURE.md)
 - **How good the search is:** [docs/engineering/RETRIEVAL_EVALUATION.md](docs/engineering/RETRIEVAL_EVALUATION.md)
