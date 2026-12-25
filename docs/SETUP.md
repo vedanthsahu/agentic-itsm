@@ -53,15 +53,13 @@ From `frontend/`:
    It creates the tenant, the roles and an admin, and prints the password once.
 4. `npm run install:client`, then `npm run start:client:local` (port 4200)
 
-`npm run start:client` uses the development settings instead, which send logins to a company server.
-
-The client's API addresses are in `client/src/environments/`.
+The addresses for other environments are placeholders (`example.com`). Set your own in `client/src/environments/`, and allow
+your web address in `backend/main.py` and `server/src/main.ts`.
 
 ## Before production
 
 - Add authentication to the AI API, and guards to the Admin API.
 - Fix the missing access filters and the sign-on check.
-- Rotate the credentials that were exposed in an earlier copy.
 - Keep secrets in a secrets manager. Allow only the exact frontend addresses in the CORS list in `main.py`.
 - Point the monitoring to `/health/ready`.
 - Define backups, retention and restore steps for MongoDB, Milvus, Elasticsearch and Neo4j.

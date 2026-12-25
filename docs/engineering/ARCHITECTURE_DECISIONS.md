@@ -37,18 +37,7 @@ the bug stays reproducible, and fixing it forces the marker to be removed.
 
 ## AD-5: Documentation lives at the repository root (2026-12-24, accepted)
 
-It covers both the backend and the frontend, so `docs/` and `CLAUDE.md` sit above them.
-
-## AD-6: The GitHub repository is the only source of truth (2026-12-24, accepted)
-
-The local folders from the downloaded zip files were an older snapshot without the multi-agent chat, Confluence and
-CloudWatch code. The GitHub version was kept. Only work that existed nowhere else was carried over: the
-evaluation framework, tests, documentation, `.env.example`, the setup guide, and one URL fix in the client.
-
-## AD-7: Deployment workflows stay inside `backend/` and `frontend/` (2026-12-24, accepted)
-
-They are inactive there. At the repository root, a push to `master` would try to deploy to production, and their
-paths expect separate repositories. Activating them is the owner's decision.
+It covers both the backend and the frontend, so `docs/` sits above them.
 
 ## AD-8: Search improvements ship switched off (2026-12-24, accepted)
 

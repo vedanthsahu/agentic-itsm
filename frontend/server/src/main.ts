@@ -10,10 +10,6 @@ async function bootstrap() {
     'https://uat.example.com',
     'https://dev.example.com',
     'https://app.example.com',
-    'https://app.example.com',
-    'https://app.example.com',
-    'https://app.example.com',
-    'https://cdn.example.com',
   ];
 
   // ⭐ Correct CORS setup

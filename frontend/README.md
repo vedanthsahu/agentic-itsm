@@ -77,7 +77,4 @@ ai-foundry/
       - `npm run start:dev` - Start the NestJS server in development mode
       - `npm run build` - Build the NestJS application
  
-## Github Workflows:
-  - deploy-be  : Deploy backend to production environment
-  - deploy-ui  : Deploy frontend to production environment
 

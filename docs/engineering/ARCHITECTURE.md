@@ -152,7 +152,4 @@ Not used by the running app: `utils/s3_utils.py` (its call is commented out) and
 
 ## Deployment
 
-**Nothing in this repository deploys at present.** The workflows sit in `backend/.github/` and `frontend/.github/`, and
-GitHub only runs workflows from the root `.github/`. They come from the original repositories, where a push to
-`develop`, `release/**`, `main` or `master` built a Docker image, stored it in S3 and restarted it on EC2, with
-`.env` taken from AWS Secrets Manager. They run no tests. Moving them to the root would make pushes deploy; see AD-7.
+There is no deployment workflow yet. `backend/Dockerfile` and `backend/docker-compose.yml` build and start the AI API.

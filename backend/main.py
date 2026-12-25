@@ -51,10 +51,6 @@ allowed_origins = [
     "https://uat.example.com",
     "https://dev.example.com",
     "https://app.example.com",
-    "https://app.example.com",
-    "https://app.example.com",
-    "https://app.example.com",
-    "https://cdn.example.com",
 ]
 app.add_middleware(
     CORSMiddleware,

@@ -34,4 +34,4 @@ The API writes to `logs/` and to the console.
 
 ## License
 
-Proprietary. Internal use only. © 2025 Agentic ITSM
+See the main [README.md](../README.md#license).

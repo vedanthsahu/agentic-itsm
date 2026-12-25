@@ -262,4 +262,4 @@ This server application is designed to work with:
 
 ## 📄 License
 
-This project is licensed under the ISC License - see the main [README.md](../README.md) for details.
+See the main [README.md](../../README.md#license).
