@@ -22,4 +22,12 @@ describe('SignUpComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('asks for at least 12 characters', () => {
+    const password = component.signUpForm.controls['password'];
+    password.setValue('11 letters.');
+    expect(password.hasError('minlength')).toBeTrue();
+    password.setValue('12 letters..');
+    expect(password.valid).toBeTrue();
+  });
 });

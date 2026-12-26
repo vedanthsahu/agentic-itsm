@@ -13,6 +13,7 @@ import { UsersService } from './user.service';
 import { Roles, Permissions } from 'src/common/decorators'
 import { UserRole } from 'src/common/enums/user-role.enum';
 import { AuthGuard, RolesPermissionsGuard } from 'src/common/gaurds';
+import { hashPassword } from 'src/common/passwords/passwords';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 
@@ -39,8 +40,8 @@ export class UsersController {
 
   // Admin: Create new user
   @Post()
-  async createUser(@Body() createUserDto: CreateUserDto) {
-    return this.usersService.createUser(createUserDto);
+  async createUser(@Body() { password, ...user }: CreateUserDto) {
+    return this.usersService.createUser({ ...user, password_hash: password && (await hashPassword(password)) });
   }
 
   // Admin: Get all users

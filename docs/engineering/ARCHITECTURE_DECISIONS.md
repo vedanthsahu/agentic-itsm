@@ -53,3 +53,13 @@ tried again for 10 seconds, so that requests do not queue up. `/query` continues
 
 Before creating a ticket, the API stores a fingerprint of the message, without times and IDs, in `incident_log_claims`.
 A second message with the same fingerprint within 24 hours is skipped. If ticket creation fails, the claim is released.
+
+## AD-11: Passwords, login limits and reset codes (2026-12-26, accepted)
+
+- **Passwords** are stored with Argon2id (19 MiB, 2 passes, 1 thread). Older bcrypt hashes still work and are replaced at the
+  next login. New passwords need 12 characters and must not be common ones. There are no rules about symbols.
+- **Limits:** 5 failed logins per account and 50 per address, then a wait of up to 15 minutes. Requests for reset codes have the
+  same limits. The counters are in MongoDB, so the limits hold across several servers without Redis.
+- **Cost of the limits:** somebody can lock another person's login for 15 minutes by guessing. A password reset lifts it.
+- **Reset codes** have 8 digits, work once, for 10 minutes and 5 tries, and are stored as a keyed hash.
+- **Answers** to a failed login or a forgotten password do not show whether the account exists.

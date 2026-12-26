@@ -60,6 +60,7 @@ your web address in `backend/main.py` and `server/src/main.ts`.
 
 - Add authentication to the AI API, and guards to the Admin API.
 - Fix the missing access filters and the sign-on check.
+- If the admin API runs behind a proxy or load balancer, set `TRUST_PROXY`. Otherwise all visitors share one login limit.
 - Keep secrets in a secrets manager. Allow only the exact frontend addresses in the CORS list in `main.py`.
 - Point the monitoring to `/health/ready`.
 - Define backups, retention and restore steps for MongoDB, Milvus, Elasticsearch and Neo4j.

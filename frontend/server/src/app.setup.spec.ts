@@ -3,7 +3,7 @@ import { getModelToken } from '@nestjs/mongoose';
 import { Test } from '@nestjs/testing';
 import { model } from 'mongoose';
 import * as request from 'supertest';
-import { configureApp } from './app.setup';
+import { configureApp, configureProxy } from './app.setup';
 import { AuthController } from './auth/auth.controller';
 import { AuthService } from './auth/auth.service';
 import { CategoriesController } from './categories/categories.controller';
@@ -33,6 +33,8 @@ const stored = () =>
     access_token: 'TOKEN',
     reset_password_otp: '123456',
     otp_expires_at: new Date(),
+    reset_code_hash: 'CODE',
+    reset_code_tries: 1,
   } as any);
 
 describe('the API as a whole', () => {
@@ -89,7 +91,7 @@ describe('the API as a whole', () => {
       const { status, text } = await send();
       expect(status).toBeLessThan(300);
       expect(text).toContain('ann@example.com');
-      expect(text).not.toMatch(/HASH|TOKEN|123456|password_hash|access_token|otp/);
+      expect(text).not.toMatch(/HASH|TOKEN|123456|CODE|password_hash|access_token|otp|reset_code/);
     });
   });
 
@@ -131,13 +133,23 @@ describe('the API as a whole', () => {
     it('moving a role to another tenant', () =>
       http.patch('/api/role/user').send({ tenant_id: 't2' }).expect(400));
 
+    it.each([
+      ['a new account', '/api/auth/register', { first_name: 'A', last_name: 'B', user_id: 'a', user_email: 'a@example.com', tenant_id: 't1' }],
+      ['a password reset', '/api/auth/reset-password', { user_email: 'a@example.com', otp: '12345678' }],
+      ['a user made by an admin', '/api/users', { first_name: 'A', last_name: 'B', user_email: 'a@example.com', tenant_id: 't1' }],
+    ])('a weak password for %s', async (_name, path, body) => {
+      await http.post(path).send({ ...body, password: 'k7Qw-zR2_vX' }).expect(400);
+      await http.post(path).send({ ...body, password: 'password1234' }).expect(400);
+      await http.post(path).send({ ...body, password: 'correct horse battery' }).expect(201);
+    });
+
     it('text that is not JSON', () =>
       http.post('/api/auth/login').set('Content-Type', 'application/json').send('{').expect(400));
   });
 
   it('accepts what the web client sends', async () => {
     await http.post('/api/auth/login').send({ loginId: 'ann', password: 'secret1' }).expect(201);
-    await http.post('/api/auth/reset-password').send({ user_email: 'a@example.com', otp: '123456', password: 'secret1' }).expect(201);
+    await http.post('/api/auth/reset-password').send({ user_email: 'a@example.com', otp: '12345678', password: 'correct horse battery' }).expect(201);
     await http.post('/api/role').send({ role_name: 'R', permissions: ['public'], description: '', tenant_id: 't1' }).expect(201);
     await http.patch('/api/role/r').send({ role_name: 'R', permissions: ['public'], description: '' }).expect(200);
     await http.get('/api/role?role=user&tenant_id=t1').expect(200);
@@ -148,6 +160,27 @@ describe('the API as a whole', () => {
     expect(categories.editCategory).toHaveBeenCalledWith('t1', 'doc_hr', 'doc_people', 'People');
     await http.post('/api/tenants').send({ tenant_name: 'T' }).expect(201);
     await http.patch('/api/tenants/t1').send({ tenant_name: 'T', plan_type: 'basic', max_users: 5 }).expect(200);
+  });
+
+  it('stores the password that an admin gives a new user, as a hash', async () => {
+    let saved: any;
+    jest.spyOn(UserModel.prototype, 'save').mockImplementation(async function () { return (saved = this); });
+    await http.post('/api/users').send({
+      first_name: 'A', last_name: 'B', user_email: 'a@example.com', tenant_id: 't1', password: 'correct horse battery',
+    }).expect(201);
+    expect(saved.password_hash).toMatch(/^\$argon2id\$/);
+  });
+
+  it('uses the address of the visitor, not one the visitor claims', async () => {
+    const send = () => http.post('/api/auth/login').set('X-Forwarded-For', '203.0.113.7').send({ loginId: 'a', password: 'b' });
+    await send();
+    expect(auth.login.mock.calls[0][1]).toMatch(/127\.0\.0\.1$/);
+    process.env.TRUST_PROXY = '1';
+    configureProxy(app);
+    await send();
+    delete process.env.TRUST_PROXY;
+    configureProxy(app);
+    expect(auth.login.mock.calls[1][1]).toBe('203.0.113.7');
   });
 
   it('answers an unexpected error with a reference that is in the log, not with the details', async () => {
