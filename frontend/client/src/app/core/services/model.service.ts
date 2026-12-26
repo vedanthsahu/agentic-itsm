@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
+import { pickFields } from '../../shared/utils/pick-fields';
 import { environment } from '../../../environments/environment';
 
 @Injectable({
@@ -25,7 +26,7 @@ export class ModelService {
   }
 
   updateModel(id:string, data:any): Observable<any>{
-    return this.http.patch(`${this.baseurl}/${id}`,data);
+    return this.http.patch(`${this.baseurl}/${id}`, pickFields(data, ['model_name', 'model_version', 'model_source', 'provider', 'pricing']));
   }
 
   softDeleteModel(id:string):Observable<any>{

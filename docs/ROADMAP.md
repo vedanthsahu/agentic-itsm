@@ -24,7 +24,7 @@ add others.
 | 2. Runs anywhere | One command and a working demo | Docker Compose, demo mode with sample incidents and documents, choice of AI model, automatic tests on GitHub |
 | 3. Reliable and fast | Handles repeated requests, load and failures | Redis cache, rate limits, idempotency, transactions, locks and timeouts, pagination, fewer database round trips |
 | 4. Visible | Problems and answer quality can be seen | Structured logs, OpenTelemetry, Phoenix for AI traces, answer evaluation |
-| 5. Interface | Pleasant on any screen | Branding by settings, loading skeletons, empty states, responsive pages, search debounce, lazy loading, WebP |
+| 5. Interface | Pleasant on any screen | Branding by settings, loading skeletons, empty states, responsive pages, smooth page changes without layout shifts, search debounce, lazy loading, WebP |
 | 6. Release | Version 1.0 | License, contribution guide, security policy, screenshots, final review |
 
 Stage 1 comes first because later work, such as caching, is only safe once the app knows who is asking.

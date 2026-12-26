@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { RoleService } from './role.service';
 import { CreateRoleDto } from './dto/create-role.dto';
+import { FindRoleDto } from './dto/find-role.dto';
 import { UpdateRoleDto } from './dto/update-role.dto';
 
 @Controller('role')
@@ -13,10 +14,7 @@ export class RoleController {
   }
   
   @Get()
-  async getpermissions(
-    @Query('role') role: string,
-    @Query('tenant_id') tenant_id: string,
-  ) {
+  async getpermissions(@Query() { role, tenant_id }: FindRoleDto) {
     return this.roleService.findOneByIdAndTenant(role, tenant_id);
   }
 

@@ -20,7 +20,7 @@ export class DocumentCategoryService {
   }
 
   editCategory(tenantId: string, oldCategory: string, newCategory: Object): Observable<any> {
-    return this.http.patch(`${this.baseUrl}/${tenantId}/${oldCategory}`, { newCategory });
+    return this.http.patch(`${this.baseUrl}/${tenantId}/${oldCategory}`, newCategory);
   }
 
   deleteCategory(tenantId: string, category: string): Observable<any> {

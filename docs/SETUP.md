@@ -46,8 +46,8 @@ With Docker: fill in `.env`, then `docker compose up --build`.
 
 From `frontend/`:
 
-1. Copy `server/.env.example` to `server/.env` and fill it in. `JWT_SECRET` must be set: without it, the code uses a
-   fixed, publicly readable value. The only database the server needs is MongoDB.
+1. Copy `server/.env.example` to `server/.env` and fill it in. `JWT_SECRET` must be a random value of at least 32
+   characters: the server refuses to start otherwise, and the message shows how to create one. The only database the server needs is MongoDB.
 2. `npm run install:server`, then `npm run start:server` (port 3000)
 3. First time only, from `server/`: `node scripts/create-first-user.mjs "Company" you@example.com First Last`.
    It creates the tenant, the roles and an admin, and prints the password once.

@@ -10,6 +10,7 @@ from services.file_processing import process_uploaded_file
 from services.embedding_service import store_embeddings
 # get_gridfs_bucket is needed to write back to MongoDB
 from utils.database import get_database, get_gridfs_bucket 
+from utils.errors import log_with_reference
 from logger import enhanced_logger, log_execution_time
 from config import config
 # from utils.s3_utils import upload_file_to_s3, check_bucket_exists
@@ -193,6 +194,6 @@ async def upload_files(
                     await bucket.delete(grid_in)
                 except Exception as cleanup_error:
                     enhanced_logger.warning(f"Could not remove the failed upload {grid_in}: {cleanup_error}")
-            responses.append({"filename": file.filename, "error": str(e), "message": "Upload failed"})
+            responses.append({"filename": file.filename, "error": log_with_reference(f"Upload of {file.filename}", e), "message": "Upload failed"})
 
     return {"results": responses}

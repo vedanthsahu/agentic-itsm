@@ -1,30 +1,7 @@
-import { IsEmail, IsOptional, IsString, IsArray, IsBoolean } from 'class-validator';
+import { PartialType, PickType } from '@nestjs/mapped-types';
+import { CreateUserDto } from './create-user.dto';
 
-export class UpdateUserDto {
-  @IsOptional()
-  @IsString()
-  first_name?: string;
-
-  @IsOptional()
-  @IsString()
-  last_name?: string;
-
-  @IsOptional()
-  @IsEmail()
-  user_email?: string;
-
-  @IsOptional()
-  @IsArray()
-  roles?: string[];
-
-  @IsOptional()
-  @IsBoolean()
-  is_active?: boolean;
-
-  @IsOptional()
-  @IsBoolean()
-  is_deleted?: boolean;
-
-  @IsOptional()
-  user_id?: string;
-}
+// E-mail address, user ID and tenant identify a user, so they cannot be changed here
+export class UpdateUserDto extends PartialType(
+  PickType(CreateUserDto, ['first_name', 'last_name', 'roles', 'is_active'] as const),
+) {}

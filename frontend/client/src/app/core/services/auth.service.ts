@@ -73,7 +73,7 @@ export class AuthService {
   }
 
   resetPassword(data: any): Observable<any> {
-    return this.http.post<any>(`${this.baseUrl}/auth/reset-password`, data);
+    return this.http.post<any>(`${this.baseUrl}/auth/reset-password`, { ...data, otp: String(data.otp) });
   }
 
   logout(): void {

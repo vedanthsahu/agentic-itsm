@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { pickFields } from '../../shared/utils/pick-fields';
 import { environment } from '../../../environments/environment';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -25,7 +26,7 @@ export class UsersService {
   }
 
   updateUser(email:string, data:any):Observable<any>{
-    return this.http.patch(`${this.baseUrl}/${email}`, data);
+    return this.http.patch(`${this.baseUrl}/${email}`, pickFields(data, ['first_name', 'last_name', 'roles', 'is_active']));
   } 
 
   deleteUser(email:string):Observable<any>{

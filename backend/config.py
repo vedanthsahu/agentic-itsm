@@ -11,7 +11,6 @@ class Config:
     # Database Configuration
     MONGO_DETAILS: str = os.getenv("MONGO_DETAILS", "mongodb://localhost:27017")
     DB_NAME: str = os.getenv("DB_NAME", "agentic_itsm")
-    SECRET_KEY: str = os.getenv("SECRET_KEY", "your-secret-key-here")
     
     # API Keys
     OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
@@ -50,9 +49,6 @@ class Config:
     # Chat History Configuration
     CHAT_HISTORY_DATABASE: str = os.getenv("CHAT_HISTORY_DATABASE", "agentic_itsm")
     CHAT_HISTORY_COLLECTION: str = os.getenv("CHAT_HISTORY_COLLECTION", "conversations")
-    
-    # Authentication Configuration
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "30"))
     
     # CORS Configuration
     CORS_ORIGINS: list = os.getenv("CORS_ORIGINS", "http://localhost:4200,https://app.example.com").split(",")

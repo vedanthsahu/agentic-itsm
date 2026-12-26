@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, Depends
 from fastapi.security import OAuth2PasswordBearer
 from jose import jwt, JWTError
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from typing import Optional
 from utils.database import get_database
 from config import config
@@ -12,6 +12,8 @@ router = APIRouter(prefix="/feedback", tags=["Feedback"])
 
 
 class FeedbackRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     selectedOption: Optional[str] = None  
     isLiked: Optional[bool] = None        
     isDisliked: Optional[bool] = None     

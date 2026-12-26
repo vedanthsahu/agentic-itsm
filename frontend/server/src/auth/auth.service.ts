@@ -23,7 +23,7 @@ import { MailService } from 'src/common/services/mail.service';
 
 @Injectable()
 export class AuthService {
-  private JWT_SECRET = process.env.JWT_SECRET || 'supersecret';
+  private JWT_SECRET = process.env.JWT_SECRET;
   private EXPIRES_IN = process.env.EXPIRES_IN || '1h';
   private ssoServerUrl = this.configService.get<string>("SSO_SERVER_URL")
   private ssoRedirectUrl= this.configService.get<string>("SSO_REDIRECT_URL")
@@ -110,8 +110,6 @@ export class AuthService {
         expiresIn: this.EXPIRES_IN,
       },
     );
-    user.access_token = token;
-    await user.save();
 
     return {
       message: 'Login successful',
@@ -263,8 +261,6 @@ export class AuthService {
         expiresIn: this.EXPIRES_IN,
       },
     );
-    user.access_token = token;
-    await user.save();
 
     return {
       message: 'Login successful',

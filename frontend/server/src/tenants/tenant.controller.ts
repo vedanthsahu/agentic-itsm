@@ -43,7 +43,6 @@ export class TenantController {
     @Param('tenantId') tenantId: string,
     @Body() updateTenantDto: UpdateTenantDto,
   ) {
-    console.log('UpdateTenantDto:', updateTenantDto);
     return this.tenantService.updateTenant(tenantId, updateTenantDto);
   }
 

@@ -128,7 +128,8 @@ MONGODB_URI=mongodb://localhost:27017/agentic-itsm
 MONGODB_DB=agentic-itsm
 
 # JWT Configuration
-JWT_SECRET=your-jwt-secret
+# Random, at least 32 characters. See .env.example
+JWT_SECRET=
 JWT_EXPIRES_IN=24h
 
 # AI Service Configuration

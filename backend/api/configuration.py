@@ -14,7 +14,6 @@ async def get_snow_categories():
             {"name": "snow_categories"},
             {"_id": 0} 
             )
-        print(data)
         if not data:
             raise HTTPException(
                 status_code=404,
@@ -23,6 +22,8 @@ async def get_snow_categories():
         
         return {"snow_categories": data}
 
+    except HTTPException:
+        raise
     except Exception as e:
         enhanced_logger.error(f"Error in get_snow_categories: {str(e)}",exc_info=True)
         raise HTTPException(status_code=500, detail=str(e))

@@ -4,6 +4,7 @@ import { AppService } from './app.service';
 import { HelmetMiddleware } from './middleware/helmet.middleware';
 import { LoggingMiddleware } from './middleware/logging.middleware';
 import { ConfigModule } from '@nestjs/config';
+import { checkSettings } from './common/config/settings';
 import { MongoModule } from './database/mongo.module';
 import { UsersModule } from './users/user.module';
 import { AuthModule } from './auth/auth.module';
@@ -18,6 +19,7 @@ import { PermissionsModule } from './permissions/permissions.module';
   imports: [
     ConfigModule.forRoot({
       isGlobal: true, // makes it available everywhere without re-import
+      validate: checkSettings,
     }),
     MongoModule,
     UsersModule,

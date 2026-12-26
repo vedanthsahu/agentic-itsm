@@ -1,4 +1,4 @@
-import { Injectable, InternalServerErrorException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import * as nodemailer from 'nodemailer';
 
 @Injectable()
@@ -36,7 +36,7 @@ export class MailService {
     try {
       await this.transporter.sendMail(mailOptions);
     } catch (error) {
-      throw new InternalServerErrorException('Failed to send email: ' + error.message);
+      throw new Error(`Failed to send email: ${error.message}`);
     }
   }
 }

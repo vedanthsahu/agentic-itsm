@@ -23,9 +23,10 @@ from api.listen import mount_socketio_app
 
 from api.cloudwatch_insights_api import router as logging_router
 from api.cloudwatch_incident_automate_api import router as incident_automate_router
-from api.raise_exception_api import router as raise_exception_router
+from api.raise_exception_api import add_error_simulation
 from api.health import router as health_router
 
+from utils.errors import add_error_handlers
 from utils.database import connect_to_mongo, close_mongo_connection
 from services.embedding_service import get_retrieval_model
 from utils.llm_service import get_llm
@@ -44,6 +45,7 @@ import logging
 
 # 1. Initialize the FastAPI app
 app = FastAPI(title="Agentic ITSM API")
+add_error_handlers(app)
 
 # 2. Add CORS Middleware
 allowed_origins = [
@@ -66,10 +68,8 @@ class SocketIODebugMiddleware(BaseHTTPMiddleware):
         # Log all requests to socket.io path for debugging
         if "socket.io" in request.url.path:
             enhanced_logger.info(
-                f"[HTTP DEBUG] Method: {request.method}, "
-                f"Path: {request.url.path}, "
-                f"Query: {request.query_params}, "
-                f"Headers: {dict(request.headers)}"
+                # Headers and query can hold login data, so they stay out of the log
+                f"[HTTP DEBUG] Method: {request.method}, Path: {request.url.path}"
             )
         
         try:
@@ -106,7 +106,7 @@ app.include_router(web_ingest_router, prefix="/api", tags=["Web Scraper"])
 
 app.include_router(logging_router, tags=["Logging Services"])
 app.include_router(incident_automate_router, tags=["Incident Automation"])
-app.include_router(raise_exception_router, tags=["Error Simulation"])
+add_error_simulation(app)
 app.include_router(health_router, tags=["Health Check"])
 
 # 4. Define Startup and Shutdown Events

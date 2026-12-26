@@ -5,7 +5,7 @@ import { IS_PUBLIC_KEY } from 'src/common/decorators/public.decorator';
 
 @Injectable()
 export class AuthGuard implements CanActivate {
-   private JWT_SECRET = process.env.JWT_SECRET || 'supersecret';
+   private JWT_SECRET = process.env.JWT_SECRET;
 
       constructor(private reflector:Reflector) {}
    
@@ -34,7 +34,7 @@ export class AuthGuard implements CanActivate {
       if (bearer !== 'Bearer' || !token) throw new UnauthorizedException('Invalid token format');
   
       try {
-        const payload = jwt.verify(token, this.JWT_SECRET);
+        const payload = jwt.verify(token, this.JWT_SECRET, { algorithms: ['HS256'] });
         request.user = payload;
         return true;
       } catch {

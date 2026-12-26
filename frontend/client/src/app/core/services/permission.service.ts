@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { pickFields } from '../../shared/utils/pick-fields';
 import { environment } from '../../../environments/environment';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -23,7 +24,7 @@ export class PermissionService {
   } 
 
   updatePermission(id:string, data:any):Observable<any>{
-    return this.http.patch(`${this.baseUrl}/${id}`, data);
+    return this.http.patch(`${this.baseUrl}/${id}`, pickFields(data, ['permission_name', 'description', 'type']));
   } 
 
   deletePermission(id:string):Observable<any>{

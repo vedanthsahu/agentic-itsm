@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { pickFields } from '../../shared/utils/pick-fields';
 import { environment } from '../../../environments/environment';
 import { HttpClient } from '@angular/common/http';
 
@@ -19,7 +20,7 @@ export class RoleConfigurationService {
   } 
 
   updateRole(roleId: string, roleData: any) {
-    return this.http.patch<any>(`${this.baseUrl}/${roleId}`, roleData);
+    return this.http.patch<any>(`${this.baseUrl}/${roleId}`, pickFields(roleData, ['role_name', 'permissions', 'description']));
   }
 
   deleteRole(roleId: string) {

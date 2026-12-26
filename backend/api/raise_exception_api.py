@@ -1,4 +1,6 @@
-from fastapi import HTTPException, APIRouter
+import os
+
+from fastapi import APIRouter, FastAPI, HTTPException
 from logger import enhanced_logger
 from pydantic import BaseModel
 
@@ -131,3 +133,9 @@ def demo_error(request: ErrorRequest):
             }
         )
         raise http_exc
+
+
+def add_error_simulation(app: FastAPI) -> None:
+    """Anyone who can reach this endpoint can fill the logs with errors, so it is off outside development."""
+    if os.getenv("APP_ENV", "production") == "development":
+        app.include_router(router, tags=["Error Simulation"])

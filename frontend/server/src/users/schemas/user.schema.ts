@@ -42,8 +42,6 @@ export class User extends Document {
   @Prop({ required: true })
   tenant_id: string;
 
-  @Prop({ required: false })
-  access_token?: string;
 
   @Prop({ required: false })
   reset_password_otp?: string;
@@ -54,3 +52,12 @@ export class User extends Document {
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);
+
+// Never leave the server. access_token is no longer stored, but older records still have it.
+const PRIVATE_FIELDS = ['password_hash', 'access_token', 'reset_password_otp', 'otp_expires_at'];
+UserSchema.set('toJSON', {
+  transform: (_doc, answer: Record<string, any>) => {
+    for (const field of PRIVATE_FIELDS) delete answer[field];
+    return answer;
+  },
+});

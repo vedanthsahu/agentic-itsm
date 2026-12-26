@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Category } from './schemas/category.schema';
@@ -41,7 +41,7 @@ export class CategoriesService {
 
     // If key already exists → throw error
     if (categoryDoc.categories[key]) {
-      throw new Error(
+      throw new ConflictException(
         `Category key '${key}' already exists for tenant '${tenantId}'`,
       );
     }
@@ -65,7 +65,6 @@ export class CategoriesService {
     newValue: string,
   ) {
     const doc = await this.categoryModel.findOne({ tenant_id: tenantId });
-    console.log(doc);
 
     if (!doc) throw new NotFoundException(`Tenant '${tenantId}' not found`);
 
@@ -77,7 +76,7 @@ export class CategoriesService {
     if (oldKey !== newKey) {
       // Prevent duplicate keys
       if (doc.categories[newKey]) {
-        throw new Error(`Category key '${newKey}' already exists`);
+        throw new ConflictException(`Category key '${newKey}' already exists`);
       }
       doc.categories[newKey] = newValue;
       delete doc.categories[oldKey];

@@ -8,6 +8,7 @@ import {
   Post,
 } from '@nestjs/common';
 import { CategoriesService } from './categories.service';
+import { AddCategoryDto, EditCategoryDto } from './dto/change-category.dto';
 import { GetCategoriesDto } from './dto/get-categories.dto';
 
 @Controller('categories')
@@ -24,10 +25,9 @@ export class CategoriesController {
   @Post(':tenantId')
   addCategory(
     @Param('tenantId') tenantId: string,
-    @Body() body: { permission: string; documentLabel: string },
+    @Body() body: AddCategoryDto,
   ) {
     const { permission, documentLabel } = body;
-    console.log('Adding category:', tenantId,permission, documentLabel);
     return this.categoriesService.addCategory(tenantId, permission, documentLabel);
   }
 
@@ -36,8 +36,7 @@ export class CategoriesController {
   editCategory(
     @Param('tenantId') tenantId: string,
     @Param('oldKey') oldKey: string,
-    @Body('newKey') newKey: string,
-    @Body('newValue') newValue: string,
+    @Body() { newKey, newValue }: EditCategoryDto,
   ) {
     return this.categoriesService.editCategory(
       tenantId,
