@@ -17,6 +17,14 @@ describe('checkSettings', () => {
     },
   );
 
+  it.each(['yes', '-1', '1.5'])('refuses TRUST_PROXY=%s, which must be a number of proxies', (TRUST_PROXY) => {
+    expect(() => checkSettings({ ...good, TRUST_PROXY })).toThrow('TRUST_PROXY');
+  });
+
+  it.each([undefined, '', '0', '2'])('accepts TRUST_PROXY=%s', (TRUST_PROXY) => {
+    expect(() => checkSettings({ ...good, TRUST_PROXY })).not.toThrow();
+  });
+
   it('names every problem at once', () => {
     expect(() => checkSettings({})).toThrow(/MONGO_URI[\s\S]*JWT_SECRET/);
   });

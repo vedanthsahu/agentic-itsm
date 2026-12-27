@@ -1,4 +1,5 @@
-import { IsEmail, IsNotEmpty, IsString, MinLength } from 'class-validator';
+import { IsEmail, IsNotEmpty, IsString } from 'class-validator';
+import { GoodPassword } from 'src/common/passwords/password-rules';
 
 export class ResetPasswordDto {
   @IsEmail()
@@ -8,7 +9,6 @@ export class ResetPasswordDto {
   @IsNotEmpty()
   otp: string;
 
-  @IsString()
-  @MinLength(6)
+  @GoodPassword()
   password: string;
 }

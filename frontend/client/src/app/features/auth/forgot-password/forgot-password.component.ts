@@ -42,7 +42,7 @@ export class ForgotPasswordComponent {
     this.resetForm = this.fb.group({
       email: ['', [Validators.required, Validators.email]],
       otp: ['', Validators.required],
-      newPassword: ['', Validators.required],
+      newPassword: ['', [Validators.required, Validators.minLength(12)]],
       reEnterPassword: ['', Validators.required],
     });
   }
@@ -76,7 +76,7 @@ export class ForgotPasswordComponent {
   onSubmitNewPassword() {
     let data = this.resetForm.value;
     const obj = {
-      user_email: data.email,
+      user_email: data.email.trim().toLowerCase(),
       otp: data.otp,
       password: data.newPassword,
     };

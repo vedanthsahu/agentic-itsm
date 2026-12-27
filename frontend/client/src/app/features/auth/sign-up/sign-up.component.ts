@@ -44,7 +44,7 @@ export class SignUpComponent {
       // userId:['', Validators.required],
       email: ['', [Validators.required, Validators.email]],
       selectedTenant: ['', Validators.required],
-      password: ['', [Validators.required]],
+      password: ['', [Validators.required, Validators.minLength(12)]],
     });
   }
   
