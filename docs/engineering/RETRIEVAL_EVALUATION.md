@@ -96,9 +96,40 @@ Boost 2 was the only variant at least as good as the current query in all four c
 
 30/70 was chosen because it was the only mix significantly better than dense only on both datasets.
 
+## Demo data: MMR and faithfulness
+
+Measured on 2026-12-26 with the made-up dataset in `backend/evaluation/golden/demo` (50 test questions, 300 documents).
+**The data is synthetic and small.** It shows that the tools work and how the options relate, not how good the app is.
+
+| System | NDCG@10 | Precision@3 | Recall@3 | Aspect recall@3 |
+|---|---|---|---|---|
+| Dense + reranker (**current, documents**) | 0.8715 | 0.9267 | 0.5283 | 0.6167 |
+| BM25 | 0.6966 | 0.7333 | 0.4467 | 0.2833 |
+| Dense only | 0.8392 | 0.8933 | 0.4900 | 0.6167 |
+| Hybrid, weighted 30/70 | 0.8594 | 0.9067 | 0.5167 | 0.5333 |
+| Dense + reranker + MMR 0.7 | 0.8539 | 0.9000 | 0.5117 | 0.6667 |
+
+- Recall@3 cannot reach 1.0 here, because every question has 4 or 12 relevant documents.
+- **MMR is not recommended yet.** It was chosen on the tuning questions, where it covered more of the possible causes
+  (aspect recall +0.13). On the test questions the gain was +0.05, which could be chance, and Recall@3 fell slightly (-0.017).
+- **The reranker helped** (NDCG@10 +0.032 over dense only).
+- The app's own document search, run with a stand-in for Milvus, had the same Precision@3 and Recall@3 as the evaluator's
+  copy of it.
+
+How well the faithfulness judges find unsupported statements (90 answers, 210 labelled statements):
+
+| Judge | Found, of all unsupported | Right, when it reports one | Right on contradictions |
+|---|---|---|---|
+| Word matching | 72% | 88% | 43% |
+| Local model (NLI) | 98% | 70% | 97% |
+
+Use the local model. It is strict: about 1 in 6 correct statements is reported as unsupported, so its scores are too low
+rather than too high. The answers were written for this test. Answers of the app itself have not been scored.
+
 ## Limits
 
 - Public forum posts and scientific abstracts differ from incidents and company documents.
+- Except in the demo data section, only the public datasets were used.
 - The LLM steps were not included: question rewriting, keyword extraction, the incident filter and the final answer.
 - Dense search was exact. Milvus uses an approximate index, so its results may differ slightly.
 - Access filters, chunking, Confluence and CloudWatch search were not evaluated.

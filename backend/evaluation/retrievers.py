@@ -11,7 +11,7 @@ import math
 import re
 from collections import Counter, defaultdict
 from pathlib import Path
-from typing import Dict, Iterable, List, Sequence, Tuple
+from typing import Callable, Dict, Iterable, List, Sequence, Tuple
 
 import numpy as np
 
@@ -130,6 +130,12 @@ class DenseFlat:
             if cache:
                 np.save(cache, self.matrix)
         self.sq = (self.matrix**2).sum(axis=1)
+        self.position = {doc_id: n for n, doc_id in enumerate(self.ids)}
+
+    def vectors(self, ids: Sequence[str]) -> np.ndarray:
+        """Embeddings with length 1, so that a dot product is the cosine similarity."""
+        rows = self.matrix[[self.position[i] for i in ids]]
+        return rows / np.linalg.norm(rows, axis=1, keepdims=True)
 
     def search(self, query: str, k: int) -> Hits:
         q = np.asarray(self.model.encode(query, convert_to_tensor=False, show_progress_bar=False))
@@ -177,6 +183,55 @@ class ProductionMilvusSearch:
 
         docs = self.loop.run_until_complete(run())
         return [(f"{d['file_id']}:{d['chunk_index']}", -float(d["distance"])) for d in docs]
+
+
+class AppDocumentSearch:
+    """Calls services.rag_service.retrieve_documents (search, then reranking) unmodified. Only
+    the Milvus server is replaced, by `demo_data.milvus`. Returns RERANK_TOP_K documents."""
+
+    def __init__(self, corpus: Dict[str, dict], dense: DenseFlat):
+        from demo_data.milvus import DemoMilvusClient
+        from services import milvus_service
+        manager = milvus_service.MilvusManager()
+        manager.client = DemoMilvusClient([
+            {"vector": vector, "text": doc_text(corpus[i]), "file_id": i, "chunk_index": 0}
+            for i, vector in zip(dense.ids, dense.matrix)])
+        milvus_service._milvus_manager_instance = manager
+        self.loop = asyncio.new_event_loop()
+
+    def search(self, query: str, k: int) -> Hits:
+        from services.rag_service import retrieve_documents
+        docs = self.loop.run_until_complete(retrieve_documents(query, ""))
+        if any("rerank_score" not in d for d in docs):
+            raise RuntimeError("reranking failed; the app would have hidden this")
+        return [(d["file_id"], d["rerank_score"]) for d in docs[:k]]
+
+
+# --- Diversity ---
+
+def mmr(hits: Hits, vectors: Callable[[Sequence[str]], np.ndarray], k: int, balance: float) -> Hits:
+    """Maximal marginal relevance: repeatedly take the document with the highest
+    balance * relevance - (1 - balance) * similarity to the closest document already taken.
+
+    Relevance is the score of the previous stage scaled to 0..1, similarity the cosine of
+    the embeddings. Balance 1 keeps the order; lower values avoid near-copies."""
+    if not 0 <= balance <= 1:
+        raise ValueError("the MMR balance (lambda) must be between 0 and 1")
+    if not hits:
+        return []
+    scores = np.array([s for _, s in hits], dtype=float)
+    span = scores.max() - scores.min()
+    relevance = (scores - scores.min()) / span if span else np.ones(len(hits))
+    unit = vectors([d for d, _ in hits])
+    similarity = unit @ unit.T
+    left, taken = list(range(len(hits))), []
+    while left and len(taken) < k:
+        best = max(left, key=lambda i: (balance * relevance[i] - (1 - balance)
+                                        * (similarity[i, taken].max() if taken else 0.0), -i))
+        left.remove(best)
+        taken.append(best)
+    # The marginal scores do not always fall, so the rank is returned as the score.
+    return [(hits[i][0], 1.0 / rank) for rank, i in enumerate(taken, 1)]
 
 
 # --- Fusion ---

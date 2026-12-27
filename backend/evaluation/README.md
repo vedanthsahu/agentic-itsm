@@ -1,13 +1,22 @@
-# Retrieval evaluation
+# Evaluation
 
-Measures and compares retrieval configurations against human-verified relevance labels.
-The API does not import this package, so it cannot affect production.
+Measures two things: whether search finds the right documents, and whether answers stay with what the documents say
+(faithfulness). The API does not import this package, so it cannot affect production.
 
 Results and conclusions: [docs/engineering/RETRIEVAL_EVALUATION.md](../../docs/engineering/RETRIEVAL_EVALUATION.md).
 
 ## Quick start
 
-Run from `backend/` with the project's virtual environment.
+Run from `backend/` with the project's virtual environment. The demo dataset needs no server and no API key, only the
+models, which are downloaded on first use:
+
+```bash
+python -m evaluation run --dataset evaluation/golden/demo --split test --config evaluation/configs/demo.json
+python -m evaluation answers --dataset evaluation/golden/demo --split test
+```
+
+It is made up (see [demo_data](../demo_data/README.md)). Use it to see that the tools work and to compare settings
+roughly, not to predict quality on real data. For that, use public benchmarks or your own labelled questions:
 
 ```bash
 python -m pytest tests -q                      # no services needed
@@ -32,22 +41,58 @@ once the models are cached; it avoids a slow network check at start-up.
 
 | File | Contents |
 |---|---|
-| `metrics.py` | Precision, Recall, F1, NDCG, Hit Rate at K, and MRR. Supports graded relevance. |
+| `metrics.py` | Precision, Recall, F1, NDCG, Hit Rate, context precision and aspect recall at K, and MRR. Supports graded relevance. |
 | `dataset.py` | Golden dataset format and validation; public benchmark download |
-| `retrievers.py` | BM25, dense, RRF and weighted fusion, cross-encoder, live production adapters |
+| `retrievers.py` | BM25, dense, RRF and weighted fusion, cross-encoder, MMR, live production adapters |
+| `answers.py` | Faithfulness: splits answers into claims and checks each one with a judge |
 | `runner.py` | Runs systems, times them, compares them with a paired bootstrap |
 | `configs/*.json` | System definitions. Add an experiment here; no code change is needed. |
+| `golden/demo/` | Made-up golden dataset: 300 documents, 100 questions, 180 answers |
 | `results/` | Saved reports (JSON and Markdown) |
 
 ## Metric definitions
 
 - A document is relevant when its grade is 1 or more. NDCG uses the grade itself (linear gain, as in BEIR).
 - Precision@K always divides by K. With one relevant document per query, Precision@3 cannot exceed 0.33.
+- Context precision@K is the average of Precision@i over the ranks that hold a relevant document. It rewards relevant
+  documents near the top.
+- Aspect recall@K is the share of different answers among the first K documents, for example 2 of 3 possible causes. It is
+  averaged over the questions that have `aspects`. This is what MMR is meant to improve.
 - MRR looks at the whole returned list: up to 100 documents, or 20 after reranking.
 - Retrieval latency is the sum of the sources, run one after another. Reranking latency is timed
   one query at a time on 25 queries, because the quality scores are computed in batches.
 - "Excludes 0" means the 95% bootstrap interval of the difference does not contain zero.
   Many comparisons are made at once, so treat a borderline "yes" with caution.
+
+## MMR
+
+MMR (maximal marginal relevance) moves near-copies of a document down so that something new moves up. Add it to a system
+as the last step: `"mmr": {"lambda": 0.7, "depth": 20}`. Lambda 1 keeps the order; lower values prefer variety. The app
+itself does not use MMR.
+
+## Faithfulness
+
+`answers` splits each answer into sentences and asks a judge whether the documents support them. The score is the share
+of supported sentences. It does not tell whether the documents are right or the answer is useful.
+
+| Judge | How | Needs |
+|---|---|---|
+| `lexical` | All numbers and enough words must occur in the documents | Nothing |
+| `nli` | A small local model decides whether the text implies the sentence | 330 MB download |
+| `llm` | Asks the model in `LLM_MODEL` | An OpenAI key. Sends the texts to OpenAI and costs money. |
+
+To score your own answers, write one JSON object per line and pass the file with `--answers`:
+
+```json
+{"answer_id": "1", "contexts": ["KB0001:0"], "answer": "Update the VPN client to version 5.2."}
+```
+
+`contexts` are the documents the answer was based on, with their ids from `corpus.jsonl`. If an answer has labelled
+`claims` instead of `answer`, as in the demo dataset, the report also shows how often the judge is right. Check a judge
+this way before trusting its scores.
+
+- The app does not save its answers with their documents in this format yet, so its own answers have not been scored.
+- The `llm` judge has been tested with a fake model only.
 
 ## Building the Agentic ITSM golden dataset
 
@@ -63,6 +108,7 @@ No verified Agentic ITSM labels exist yet, so nothing here measures Agentic ITSM
    | `relevant` | Document ID to grade: 2 = answers the question, 1 = useful, 0 = checked and not relevant |
    | `verified_by` | Who checked the labels. **Required**: records without it are rejected. |
    | `split` | `dev` for tuning, `test` for the final comparison only |
+   | `aspects` | Optional. For questions with several separate answers: document ID to the name of the answer it gives |
    | `verified_at`, `notes` | Optional |
 
 3. Document IDs:

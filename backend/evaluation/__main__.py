@@ -1,4 +1,4 @@
-"""CLI: python -m evaluation {fetch,validate,index,run} ... (see evaluation/README.md)"""
+"""CLI: python -m evaluation {fetch,validate,index,run,answers} ... (see evaluation/README.md)"""
 from __future__ import annotations
 
 import argparse
@@ -17,6 +17,13 @@ HERE = Path(__file__).parent
 DATA = HERE.parent / "data" / "eval"
 
 
+def _dense(dataset, cache):
+    if "dense" not in cache:
+        from evaluation.retrievers import DenseFlat
+        cache["dense"] = DenseFlat(dataset.corpus, DATA / "cache")
+    return cache["dense"]
+
+
 def _source_factory(dataset, args, dense_cache):
     def make(spec):
         from evaluation import retrievers as r
@@ -30,9 +37,9 @@ def _source_factory(dataset, args, dense_cache):
                 raise SystemExit(f"bm25 options {options} need --es-url")
             return r.InMemoryBM25(dataset.corpus)
         if kind == "dense":
-            if "dense" not in dense_cache:
-                dense_cache["dense"] = r.DenseFlat(dataset.corpus, DATA / "cache")
-            return dense_cache["dense"]
+            return _dense(dataset, dense_cache)
+        if kind == "app_documents":
+            return r.AppDocumentSearch(dataset.corpus, _dense(dataset, dense_cache))
         if kind == "prod_es":
             return r.ProductionIncidentSearch()
         if kind == "prod_milvus":
@@ -53,7 +60,8 @@ def cmd_run(args):
         raise SystemExit(f"baseline '{baseline}' is not among the systems being run")
 
     kinds = {s["type"] for system in systems.values() for s in system["sources"]}
-    local = bool(kinds & {"bm25", "dense"}) or any(s.get("rerank_depth") for s in systems.values())
+    local = bool(kinds & {"bm25", "dense", "app_documents"}) or any(
+        s.get("rerank_depth") or s.get("mmr") for s in systems.values())
     dataset = load_dataset(args.dataset, args.split, require_corpus=local)
     queries = dataset.queries[: args.limit] if args.limit else dataset.queries
     if args.typos:
@@ -63,12 +71,14 @@ def cmd_run(args):
     if any(s.get("rerank_depth") for s in systems.values()):
         from evaluation.retrievers import CrossEncoderReranker
         reranker = CrossEncoderReranker(dataset.corpus)
-    runner = Runner(queries, _source_factory(dataset, args, {}), reranker, args.k,
-                    log=lambda m: print(m, file=sys.stderr, flush=True))
+    dense_cache = {}
+    vectors = _dense(dataset, dense_cache).vectors if any(s.get("mmr") for s in systems.values()) else None
+    runner = Runner(queries, _source_factory(dataset, args, dense_cache), reranker, args.k,
+                    log=lambda m: print(m, file=sys.stderr, flush=True), vectors=vectors)
     results = {name: runner.run(name, system) for name, system in systems.items()}
 
     from config import config
-    metrics = [m for m in ("ndcg@10", "recall@3", "mrr") if m in next(iter(results.values()))["metrics"]]
+    metrics = [m for m in ("ndcg@10", "recall@3", "mrr", "aspect_recall@3") if m in next(iter(results.values()))["metrics"]]
     report = {
         "meta": {
             "dataset": dataset.name, "split": (args.split or "all") + (" + SYNTHETIC TYPOS" if args.typos else ""), "queries": len(queries),
@@ -87,8 +97,28 @@ def cmd_run(args):
         out = Path(args.out)
         out.parent.mkdir(parents=True, exist_ok=True)
         for res in results.values():  # keep only what paired comparisons need
-            res["per_query"] = {q: {m: round(row[m], 4) for m in metrics} for q, row in res["per_query"].items()}
+            res["per_query"] = {q: {m: round(row[m], 4) for m in metrics if m in row} for q, row in res["per_query"].items()}
         out.with_suffix(".json").write_text(json.dumps(report), encoding="utf-8")
+        out.with_suffix(".md").write_text(text, encoding="utf-8")
+    print(text)
+
+
+def cmd_answers(args):
+    from evaluation.answers import JUDGES, answers_to_markdown, evaluate_answers, judge_quality, load_answers
+    corpus = load_dataset(args.dataset).corpus
+    answers = load_answers(args.answers or Path(args.dataset) / "answers.jsonl", corpus, args.split)
+    results = []
+    for name in args.judge:
+        judge = JUDGES[name]() if args.threshold is None else JUDGES[name](args.threshold)
+        result = evaluate_answers(answers, corpus, judge)
+        results.append({**result, "quality": judge_quality(result, answers)})
+    meta = {"dataset": Path(args.dataset).name, "split": args.split or "all", "answers": len(answers),
+            "timestamp": dt.datetime.now().astimezone().isoformat(timespec="seconds")}
+    text = answers_to_markdown(meta, results)
+    if args.out:
+        out = Path(args.out)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.with_suffix(".json").write_text(json.dumps({"meta": meta, "results": results}), encoding="utf-8")
         out.with_suffix(".md").write_text(text, encoding="utf-8")
     print(text)
 
@@ -143,7 +173,19 @@ def main(argv=None):
     p.add_argument("--out", help="output path without extension; writes .json and .md")
     p.set_defaults(fn=cmd_run)
 
+    p = sub.add_parser("answers", help="check whether answers are supported by their documents")
+    p.add_argument("--dataset", required=True)
+    p.add_argument("--answers", help="answers file (default: answers.jsonl in the dataset)")
+    p.add_argument("--split")
+    p.add_argument("--judge", nargs="+", choices=["lexical", "nli", "llm"], default=["lexical", "nli"],
+                   help="llm sends the texts to the configured AI provider")
+    p.add_argument("--threshold", type=float, help="for lexical and nli: how sure the judge must be (default: 0.3 and 0.5)")
+    p.add_argument("--out", help="output path without extension; writes .json and .md")
+    p.set_defaults(fn=cmd_answers)
+
     args = parser.parse_args(argv)
+    if getattr(args, "threshold", None) is not None and "llm" in args.judge:
+        parser.error("--threshold does not apply to the llm judge")
     from logger import enhanced_logger
     enhanced_logger.logger.setLevel(logging.WARNING)
     args.fn(args)

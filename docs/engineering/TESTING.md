@@ -6,7 +6,9 @@ Run from `backend/`: `python -m pytest tests -q`
 
 | File | Covers |
 |---|---|
-| `tests/test_evaluation.py` | Metrics (hand-worked values and a comparison with scikit-learn), dataset validation, fusion, runner |
+| `tests/test_evaluation.py` | Metrics (hand-worked values and a comparison with scikit-learn), dataset validation, fusion, MMR, runner |
+| `tests/test_answer_evaluation.py` | Faithfulness: splitting answers, the judges (with fake models) and the scores |
+| `tests/test_demo_data.py` | The demo data; reading, creating and updating incidents through the ServiceNow stand-in; document search with the Milvus stand-in |
 | `tests/test_logger_timing.py` | Timing of sync and async functions |
 | `tests/test_snow_paging.py` | "Show more", and messages when incident search fails |
 | `tests/test_outages.py` | Behaviour when Milvus, an agent or ServiceNow is down; readiness; guardrail settings |
@@ -43,6 +45,6 @@ check that a class can be created.
 - Most behaviour of the web client, except the voice and upload pages.
 - No tests run automatically on GitHub.
 
-## Retrieval quality
+## Search and answer quality
 
 See `RETRIEVAL_EVALUATION.md` for results and `backend/evaluation/README.md` for the method.

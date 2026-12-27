@@ -7,7 +7,7 @@ from sklearn.metrics import ndcg_score
 
 from evaluation import metrics as m
 from evaluation.dataset import DatasetError, add_typo, convert_beir, load_dataset
-from evaluation.retrievers import InMemoryBM25, rrf, weighted_sum
+from evaluation.retrievers import InMemoryBM25, mmr, rrf, weighted_sum
 from evaluation.runner import Runner, bootstrap_delta, compare, to_markdown
 
 GRADES = {"a": 2, "b": 1, "c": 1, "z": 0}
@@ -209,3 +209,70 @@ def test_several_sources_need_fusion(tmp_path):
 def test_bootstrap():
     assert not bootstrap_delta([0, 1, 0, 1], [1, 0, 1, 0])["significant"]
     assert bootstrap_delta([1.0] * 20, [0.5] * 20)["significant"]
+
+
+# --- diversity: MMR, aspects and context precision ---
+
+VECTORS = {"a": [1.0, 0.0], "a2": [1.0, 0.0], "b": [0.0, 1.0]}
+
+
+def unit_vectors(ids):
+    return np.array([VECTORS[i] for i in ids])
+
+
+def test_mmr_moves_a_near_copy_behind_something_new():
+    hits = [("a", 1.0), ("a2", 0.9), ("b", 0.5)]
+    assert [d for d, _ in mmr(hits, unit_vectors, 3, 0.5)] == ["a", "b", "a2"]
+
+
+def test_mmr_without_diversity_keeps_the_order():
+    hits = [("a", 1.0), ("a2", 0.9), ("b", 0.5)]
+    assert [d for d, _ in mmr(hits, unit_vectors, 2, 1.0)] == ["a", "a2"]
+    assert mmr([], unit_vectors, 3, 0.5) == []
+
+
+def test_mmr_scores_fall_with_the_rank():
+    scores = [s for _, s in mmr([("a", 1.0), ("a2", 0.9), ("b", 0.5)], unit_vectors, 3, 0.5)]
+    assert scores == sorted(scores, reverse=True)
+
+
+def test_mmr_rejects_a_bad_balance():
+    with pytest.raises(ValueError):
+        mmr([("a", 1.0)], unit_vectors, 3, 1.5)
+
+
+def test_aspect_recall_counts_each_aspect_once():
+    aspects = {"a": "x", "a2": "x", "b": "y"}
+    assert m.aspect_recall_at_k(["a", "a2", "b"], aspects, 2) == 0.5
+    assert m.aspect_recall_at_k(["a", "b", "a2"], aspects, 2) == 1
+
+
+def test_context_precision_rewards_relevant_documents_near_the_top():
+    assert m.context_precision_at_k(["a", "x", "b"], GRADES, 3) == pytest.approx((1 + 2 / 3) / 2)
+    assert m.context_precision_at_k(["x", "a", "b"], GRADES, 3) == pytest.approx((1 / 2 + 2 / 3) / 2)
+    assert m.context_precision_at_k(["x"], GRADES, 3) == 0
+
+
+def test_aspects_must_belong_to_relevant_documents(tmp_path):
+    assert load_dataset(write(tmp_path, [{**GOOD, "aspects": {"d1": "x"}}])).queries[0].aspects == {"d1": "x"}
+    with pytest.raises(DatasetError, match="aspects"):
+        load_dataset(write(tmp_path, [{**GOOD, "aspects": {"d2": "x"}}]))
+
+
+def test_runner_applies_mmr_after_reranking_and_reports_aspects(tmp_path):
+    corpus = [{"doc_id": d, "text": d} for d in VECTORS]
+    broad = {**GOOD, "relevant": {"a": 1, "a2": 1, "b": 1}, "aspects": {"a": "x", "a2": "x", "b": "y"}}
+    narrow = {**GOOD, "query_id": "q2", "relevant": {"a": 1}}
+    ds = load_dataset(write(tmp_path, [broad, narrow], corpus))
+    runner = Runner(ds.queries, lambda s: Fake(["b", "a2", "a"]), FakeReranker(), ks=(1, 2), vectors=unit_vectors)
+    source = {"sources": [{"type": "x"}], "rerank_depth": 3}
+    results = {"plain": runner.run("plain", source),
+               "mmr": runner.run("mmr", {**source, "mmr": {"lambda": 0.3}})}
+    assert results["plain"]["metrics"]["aspect_recall@2"] == 0.5  # the narrow question has no aspects and is left out
+    assert results["mmr"]["metrics"]["aspect_recall@2"] == 1
+    assert compare(results, "plain", ["aspect_recall@2"])["mmr"]["aspect_recall@2"]["delta"] == 0.5
+
+
+def test_mmr_needs_vectors(tmp_path):
+    with pytest.raises(ValueError, match="vectors"):
+        make_runner(tmp_path).run("x", {"sources": [{"type": "x", "order": ["a"]}], "mmr": {"lambda": 0.5}})

@@ -70,7 +70,26 @@ def ndcg_at_k(ranked, grades, k, gain="linear") -> float:
     return dcg([grades.get(d, 0) for d in dedupe(ranked)[:k]]) / ideal if ideal else 0.0
 
 
-def evaluate_query(ranked, grades, ks: Sequence[int], min_grade=1) -> Dict[str, float]:
+def context_precision_at_k(ranked, grades, k, min_grade=1) -> float:
+    """Mean of Precision@i over the ranks i <= k that hold a relevant document. Unlike
+    Precision@K it rewards relevant documents near the top."""
+    _hits(ranked, grades, k, min_grade)  # checks k
+    relevant, found, total = _relevant(grades, min_grade), 0, 0.0
+    for rank, doc in enumerate(dedupe(ranked)[:k], 1):
+        if doc in relevant:
+            found += 1
+            total += found / rank
+    return total / found if found else 0.0
+
+
+def aspect_recall_at_k(ranked, aspects: Mapping[str, str], k) -> float:
+    """Share of the different aspects that the first k documents cover."""
+    if k < 1:
+        raise ValueError("k must be >= 1")
+    return len({aspects[d] for d in dedupe(ranked)[:k] if d in aspects}) / len(set(aspects.values()))
+
+
+def evaluate_query(ranked, grades, ks: Sequence[int], min_grade=1, aspects=None) -> Dict[str, float]:
     out = {"mrr": reciprocal_rank(ranked, grades, min_grade)}
     for k in ks:
         out[f"precision@{k}"] = precision_at_k(ranked, grades, k, min_grade)
@@ -78,10 +97,15 @@ def evaluate_query(ranked, grades, ks: Sequence[int], min_grade=1) -> Dict[str, 
         out[f"f1@{k}"] = f1_at_k(ranked, grades, k, min_grade)
         out[f"ndcg@{k}"] = ndcg_at_k(ranked, grades, k)
         out[f"hit_rate@{k}"] = hit_rate_at_k(ranked, grades, k, min_grade)
+        out[f"context_precision@{k}"] = context_precision_at_k(ranked, grades, k, min_grade)
+        if aspects:
+            out[f"aspect_recall@{k}"] = aspect_recall_at_k(ranked, aspects, k)
     return out
 
 
 def mean_metrics(rows: Sequence[Mapping[str, float]]) -> Dict[str, float]:
+    """Mean per metric, over the queries that have it (aspect recall needs aspects)."""
     if not rows:
         raise ValueError("no queries were evaluated")
-    return {key: sum(r[key] for r in rows) / len(rows) for key in rows[0]}
+    values = {key: [r[key] for r in rows if key in r] for key in dict.fromkeys(k for r in rows for k in r)}
+    return {key: sum(v) / len(v) for key, v in values.items()}

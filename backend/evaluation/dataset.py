@@ -3,7 +3,10 @@
 A dataset is a directory with:
   corpus.jsonl  {"doc_id", "title", "text"}                (optional for live backends)
   queries.jsonl {"query_id", "query", "relevant": {doc_id: grade},
-                 "split", "verified_by", "verified_at", "notes"}
+                 "split", "verified_by", "verified_at", "notes", "aspects": {doc_id: aspect}}
+
+`aspects` is optional: for a question with several separate answers (such as three possible
+causes), it names the one each relevant document gives.
 
 `verified_by` is mandatory: a query whose relevance nobody has checked is not ground
 truth, and scoring against it would yield meaningless numbers.
@@ -33,6 +36,7 @@ class GoldenQuery:
     relevant: Dict[str, int]
     verified_by: str
     split: str = "test"
+    aspects: Optional[Dict[str, str]] = None
 
 
 @dataclass
@@ -64,7 +68,10 @@ def _parse_query(rec: dict, where: str) -> GoldenQuery:
             raise DatasetError(f"{where}: grade for '{doc}' must be an integer >= 0")
     if not any(rel.values()):
         raise DatasetError(f"{where}: no document has a grade > 0")
-    return GoldenQuery(rec["query_id"], rec["query"], rel, rec["verified_by"], rec.get("split", "test"))
+    aspects = rec.get("aspects")
+    if aspects is not None and not (isinstance(aspects, dict) and aspects and all(rel.get(d) for d in aspects)):
+        raise DatasetError(f"{where}: 'aspects' must map relevant documents to an aspect")
+    return GoldenQuery(rec["query_id"], rec["query"], rel, rec["verified_by"], rec.get("split", "test"), aspects)
 
 
 def load_dataset(path, split: Optional[str] = None, require_corpus: bool = True) -> Dataset:

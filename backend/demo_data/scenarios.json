@@ -1,0 +1,822 @@
+[
+ {
+  "id": "vpn",
+  "service": "VPN",
+  "category": "Network",
+  "subcategory": "Remote access",
+  "symptoms": [
+   "VPN connection drops every few minutes",
+   "Remote access tunnel disconnects during calls",
+   "User is thrown off the VPN repeatedly"
+  ],
+  "questions": [
+   "My remote connection keeps cutting out when I work from home",
+   "why do i keep getting kicked off the vpn"
+  ],
+  "causes": [
+   {
+    "cause": "The client was older than the version the gateway supports",
+    "sign": "Client log shows \"protocol version not supported\"",
+    "question": "my vpn says protocol version not supported",
+    "fix": "Update the VPN client to version 5.2 and restart the computer",
+    "correct": "Your client is too old for the gateway. Install version 5.2, then reboot.",
+    "wrong": "Install version 4.8, then reboot."
+   },
+   {
+    "cause": "The home router closed idle connections after 60 seconds",
+    "sign": "Drops only happen when the user is not typing",
+    "question": "vpn disconnects when i stop typing for a minute",
+    "fix": "Set the keep-alive interval to 30 seconds in the VPN profile",
+    "correct": "The router at home drops idle connections. Change the keep-alive interval to 30 seconds.",
+    "wrong": "Change the keep-alive interval to 300 seconds."
+   },
+   {
+    "cause": "Two network adapters were active at the same time",
+    "sign": "Laptop is docked with a cable and also joined to Wi-Fi",
+    "question": "remote access unstable when laptop is docked and on wifi",
+    "fix": "Turn off Wi-Fi while the laptop is docked",
+    "correct": "The laptop was using cable and wireless together. Switch the wireless off when docked.",
+    "wrong": "Unplug the network cable when docked."
+   }
+  ]
+ },
+ {
+  "id": "password",
+  "service": "Directory",
+  "category": "Access",
+  "subcategory": "Password",
+  "symptoms": [
+   "User cannot sign in to Windows",
+   "Account locked again after unlock",
+   "Sign-in rejected with a correct password"
+  ],
+  "questions": [
+   "I can't log on to my computer this morning",
+   "my account keeps locking itself"
+  ],
+  "causes": [
+   {
+    "cause": "A phone kept sending the old password after a change",
+    "sign": "Lockouts come from the mail app on a mobile device",
+    "question": "account locks after i changed my password and my phone still has the old one",
+    "fix": "Remove the mail account from the phone and add it again with the new password",
+    "correct": "A phone was still using the previous password. Delete the mail account on it and set it up again.",
+    "wrong": "Delete the user's directory account and create it again."
+   },
+   {
+    "cause": "The password had expired after 90 days",
+    "sign": "Message says the password must be changed",
+    "question": "windows says my password has to be changed but i am at home",
+    "fix": "Change the password on the self-service portal, then sign in while connected to the VPN",
+    "correct": "The password reached its 90 day limit. Use the self-service portal to pick a new one.",
+    "wrong": "The password reached its 30 day limit."
+   },
+   {
+    "cause": "The computer clock was more than 5 minutes wrong",
+    "sign": "Event log shows a time difference error",
+    "question": "login fails and the time on my laptop is wrong",
+    "fix": "Synchronise the clock with the time server and restart",
+    "correct": "Sign-in failed because the clock was off by over 5 minutes. Sync the time and restart.",
+    "wrong": "Sign-in failed because the keyboard layout was wrong."
+   }
+  ]
+ },
+ {
+  "id": "printer",
+  "service": "Printing",
+  "category": "Hardware",
+  "subcategory": "Printer",
+  "symptoms": [
+   "Print jobs stay in the queue",
+   "Nothing comes out of the floor printer",
+   "Documents sent to the printer never print"
+  ],
+  "questions": [
+   "I pressed print and no paper came out",
+   "printer on our floor does nothing"
+  ],
+  "causes": [
+   {
+    "cause": "The print spooler service had stopped",
+    "sign": "Queue window shows \"spooler not running\"",
+    "question": "spooler not running message when printing",
+    "fix": "Restart the Print Spooler service and resend the job",
+    "correct": "The spooler service was not running. Restart it and print again.",
+    "wrong": "Reinstall Windows and print again."
+   },
+   {
+    "cause": "The printer had received a new IP address",
+    "sign": "Printer was moved to another room last week",
+    "question": "cannot print since the printer was moved to another room",
+    "fix": "Delete the printer and add it again by its name PRN-FLOOR instead of its address",
+    "correct": "Its network address changed after the move. Add it again using the name PRN-FLOOR.",
+    "wrong": "Add it again using its old address."
+   },
+   {
+    "cause": "The job used A3 paper but only A4 was loaded",
+    "sign": "Display asks for a different paper size",
+    "question": "printer display asks me to load a different paper size",
+    "fix": "Choose A4 in the print dialog or load A3 in tray 2",
+    "correct": "The document was in A3 and the tray held A4. Pick A4, or put A3 in tray 2.",
+    "wrong": "Put A3 in tray 5."
+   }
+  ]
+ },
+ {
+  "id": "mail",
+  "service": "E-mail",
+  "category": "Software",
+  "subcategory": "Mail client",
+  "symptoms": [
+   "Mail client does not receive new messages",
+   "Inbox has not updated since yesterday",
+   "Outgoing mail stays in the outbox"
+  ],
+  "questions": [
+   "I am not getting any emails",
+   "my messages are not being sent"
+  ],
+  "causes": [
+   {
+    "cause": "The mailbox had reached its 50 GB limit",
+    "sign": "Banner says the mailbox is full",
+    "question": "mailbox is full and i cannot send anything",
+    "fix": "Move mail older than one year to the online archive",
+    "correct": "The mailbox hit its 50 GB quota. Archive messages older than a year.",
+    "wrong": "The mailbox hit its 10 GB quota."
+   },
+   {
+    "cause": "The client was switched to offline mode",
+    "sign": "Status bar shows \"Working Offline\"",
+    "question": "status bar in my mail says working offline",
+    "fix": "Clear the Work Offline button on the Send/Receive tab",
+    "correct": "The program was in offline mode. Turn off Work Offline on the Send/Receive tab.",
+    "wrong": "Turn on Work Offline on the Send/Receive tab."
+   },
+   {
+    "cause": "An add-in blocked the send process",
+    "sign": "Problem started after installing a meeting add-in",
+    "question": "emails stuck since i installed the meeting plugin",
+    "fix": "Start the client in safe mode and disable the meeting add-in",
+    "correct": "A meeting add-in was stopping mail from leaving. Disable it from safe mode.",
+    "wrong": "A virus was stopping mail from leaving."
+   }
+  ]
+ },
+ {
+  "id": "wifi",
+  "service": "Wireless",
+  "category": "Network",
+  "subcategory": "Wi-Fi",
+  "symptoms": [
+   "Wireless connection fails in the office",
+   "Laptop cannot join the staff network",
+   "Wi-Fi connects but no page opens"
+  ],
+  "questions": [
+   "the office wifi is not working for me",
+   "no internet on my laptop at the office"
+  ],
+  "causes": [
+   {
+    "cause": "The device certificate had expired",
+    "sign": "Join fails with a certificate warning",
+    "question": "wifi shows a certificate warning when i join",
+    "fix": "Connect by cable and run the device enrolment tool to renew the certificate",
+    "correct": "The certificate on the device had run out. Plug in a cable and renew it with the enrolment tool.",
+    "wrong": "Accept the certificate warning and continue."
+   },
+   {
+    "cause": "The access point on the floor was overloaded",
+    "sign": "Only one meeting room is affected, with over 60 people in it",
+    "question": "wireless dies in the big meeting room when it is crowded",
+    "fix": "Add a second access point and limit each one to 40 clients",
+    "correct": "Too many people shared one access point. A second one was added, with a limit of 40 clients each.",
+    "wrong": "A second one was added, with a limit of 400 clients each."
+   },
+   {
+    "cause": "A fixed DNS server was set on the adapter",
+    "sign": "Problem began after using a hotel network",
+    "question": "connected to wifi but websites do not open after i was in a hotel",
+    "fix": "Set the adapter to obtain the DNS server automatically",
+    "correct": "A manual DNS entry was left on the adapter. Set DNS to automatic.",
+    "wrong": "Enter the DNS server of the hotel."
+   }
+  ]
+ },
+ {
+  "id": "disk",
+  "service": "Workstation",
+  "category": "Hardware",
+  "subcategory": "Storage",
+  "symptoms": [
+   "Computer reports low disk space",
+   "Drive C is full",
+   "Updates fail because there is no free space"
+  ],
+  "questions": [
+   "my laptop says it has no room left",
+   "what can I delete to free up my computer"
+  ],
+  "causes": [
+   {
+    "cause": "Old update files filled the system folder",
+    "sign": "Windows update folder uses 40 GB",
+    "question": "windows update folder is taking up huge space",
+    "fix": "Run Disk Cleanup as administrator and select old update files",
+    "correct": "Leftover update files took about 40 GB. Remove them with Disk Cleanup.",
+    "wrong": "Leftover update files took about 4 GB."
+   },
+   {
+    "cause": "The mail cache kept a full copy of the mailbox",
+    "sign": "Offline mail file is larger than 30 GB",
+    "question": "offline mail file on my pc is enormous",
+    "fix": "Set the mail cache to keep 3 months and rebuild it",
+    "correct": "A complete mailbox copy was stored locally. Limit the cache to 3 months.",
+    "wrong": "Limit the cache to 5 years."
+   },
+   {
+    "cause": "Synchronised cloud folders were stored locally",
+    "sign": "Cloud folder icon shows every file as downloaded",
+    "question": "all my cloud files are downloaded and fill the drive",
+    "fix": "Choose \"Free up space\" on the cloud folder",
+    "correct": "Cloud files were all kept on the drive. Use the Free up space option on that folder.",
+    "wrong": "Delete the files from the cloud."
+   }
+  ]
+ },
+ {
+  "id": "slow",
+  "service": "Workstation",
+  "category": "Performance",
+  "subcategory": "Slow computer",
+  "symptoms": [
+   "Computer is very slow after start",
+   "Applications take minutes to open",
+   "Laptop freezes during the day"
+  ],
+  "questions": [
+   "everything on my pc takes forever",
+   "my machine hangs all the time"
+  ],
+  "causes": [
+   {
+    "cause": "An antivirus full scan ran during office hours",
+    "sign": "Processor load rises every day at 10:00",
+    "question": "laptop gets slow every day at ten in the morning",
+    "fix": "Move the full scan to 20:00 in the antivirus policy",
+    "correct": "A daily virus scan ran in the morning. It was moved to 20:00.",
+    "wrong": "It was moved to 12:00."
+   },
+   {
+    "cause": "The laptop overheated and lowered its speed",
+    "sign": "Fan is loud and the case is hot",
+    "question": "fan is loud, laptop is hot and slow",
+    "fix": "Clean the fan and replace the thermal paste",
+    "correct": "Heat made the processor slow down. Clean the fan and renew the thermal paste.",
+    "wrong": "Heat made the hard disk fail."
+   },
+   {
+    "cause": "Only 4 GB of memory was installed",
+    "sign": "Memory use is above 95 percent with a browser open",
+    "question": "memory almost full with just the browser open",
+    "fix": "Upgrade the memory to 16 GB",
+    "correct": "The machine had just 4 GB of memory. Raise it to 16 GB.",
+    "wrong": "Raise it to 8 GB."
+   }
+  ]
+ },
+ {
+  "id": "teams",
+  "service": "Meetings",
+  "category": "Software",
+  "subcategory": "Audio and video",
+  "symptoms": [
+   "No sound in online meetings",
+   "Other participants cannot hear the user",
+   "Microphone does not work in video calls"
+  ],
+  "questions": [
+   "nobody can hear me on calls",
+   "audio is broken in my meetings"
+  ],
+  "causes": [
+   {
+    "cause": "The wrong microphone was selected",
+    "sign": "Meeting settings list the webcam as microphone",
+    "question": "meeting uses my webcam mic instead of the headset",
+    "fix": "Select the headset as microphone under Settings, Devices",
+    "correct": "The webcam was picked as the microphone. Choose the headset under Settings, Devices.",
+    "wrong": "Choose the laptop speakers under Settings, Devices."
+   },
+   {
+    "cause": "The privacy setting blocked microphone access",
+    "sign": "Meter does not move in any application",
+    "question": "microphone does not react in any program",
+    "fix": "Allow apps to access the microphone in the Windows privacy settings",
+    "correct": "Windows privacy settings were blocking the microphone. Allow apps to use it.",
+    "wrong": "The headset was broken and had to be replaced."
+   },
+   {
+    "cause": "The headset firmware was out of date",
+    "sign": "Sound stops after about 20 minutes on a wireless headset",
+    "question": "wireless headset goes silent after twenty minutes",
+    "fix": "Update the headset firmware to version 3.1 with the vendor tool",
+    "correct": "The headset had old firmware. Bring it to version 3.1 with the vendor tool.",
+    "wrong": "Bring it to version 1.3 with the vendor tool."
+   }
+  ]
+ },
+ {
+  "id": "share",
+  "service": "File server",
+  "category": "Access",
+  "subcategory": "Shared folder",
+  "symptoms": [
+   "Access denied on a shared folder",
+   "Network drive is missing",
+   "User cannot open the team folder"
+  ],
+  "questions": [
+   "I can't get into our team's files",
+   "my network drive disappeared"
+  ],
+  "causes": [
+   {
+    "cause": "The user was not in the access group after changing department",
+    "sign": "User moved to another department this month",
+    "question": "no access to shared folder since i changed department",
+    "fix": "Request membership of the new department group; access starts after the next sign-in",
+    "correct": "The new department's group was missing on the account. Request membership and sign in again.",
+    "wrong": "Access starts after five working days."
+   },
+   {
+    "cause": "The drive was mapped only when connected to the office network",
+    "sign": "Drive letter is missing only at home",
+    "question": "drive letter missing when working at home",
+    "fix": "Connect to the VPN first, then run the drive mapping script",
+    "correct": "The mapping works only inside the company network. Start the VPN and run the mapping script.",
+    "wrong": "Disconnect the VPN and run the mapping script."
+   },
+   {
+    "cause": "The file server reached its limit of open sessions",
+    "sign": "Error says \"no more connections can be made\"",
+    "question": "share says no more connections can be made",
+    "fix": "Close idle sessions on the server and raise the limit to 500",
+    "correct": "The server had no free sessions. Idle ones were closed and the limit was raised to 500.",
+    "wrong": "The limit was lowered to 50."
+   }
+  ]
+ },
+ {
+  "id": "mfa",
+  "service": "Sign-in security",
+  "category": "Access",
+  "subcategory": "Second factor",
+  "symptoms": [
+   "Second factor prompt does not arrive",
+   "User cannot approve the sign-in request",
+   "Authenticator code is rejected"
+  ],
+  "questions": [
+   "I don't get the approval message on my phone",
+   "the login code does not work"
+  ],
+  "causes": [
+   {
+    "cause": "The user had a new phone without the authenticator registered",
+    "sign": "User replaced the phone yesterday",
+    "question": "got a new phone and cannot approve logins",
+    "fix": "Reset the second factor in the admin portal and register the new phone",
+    "correct": "The new phone was never registered. Reset the second factor and enrol the phone.",
+    "wrong": "Turn off the second factor for good."
+   },
+   {
+    "cause": "Notifications were turned off for the authenticator app",
+    "sign": "Request is visible only when the app is opened by hand",
+    "question": "approval request only shows when i open the app myself",
+    "fix": "Allow notifications and exclude the app from battery saving",
+    "correct": "The phone hid the alerts. Enable notifications and take the app out of battery saving.",
+    "wrong": "Uninstall the app and use text messages."
+   },
+   {
+    "cause": "The time on the phone was set by hand",
+    "sign": "Six-digit codes are always rejected",
+    "question": "six digit code always rejected",
+    "fix": "Set date and time on the phone to automatic",
+    "correct": "Codes failed since the phone clock was set manually. Switch date and time to automatic.",
+    "wrong": "Codes failed since the SIM card was locked."
+   }
+  ]
+ },
+ {
+  "id": "browser",
+  "service": "Web browser",
+  "category": "Software",
+  "subcategory": "Browser",
+  "symptoms": [
+   "Company portal shows a blank page",
+   "Web application does not load",
+   "Intranet pages look broken"
+  ],
+  "questions": [
+   "the intranet is just white for me",
+   "our web portal will not open properly"
+  ],
+  "causes": [
+   {
+    "cause": "The browser cache held old files after a release",
+    "sign": "Portal was updated last night",
+    "question": "portal is blank since the update last night",
+    "fix": "Clear cached files with Ctrl+Shift+Delete and reload",
+    "correct": "Old cached files clashed with the new release. Clear the cache and reload.",
+    "wrong": "The new release was rolled back."
+   },
+   {
+    "cause": "A browser extension blocked scripts",
+    "sign": "Page works in a private window",
+    "question": "site works in private window but not in a normal one",
+    "fix": "Allow the portal in the ad blocker extension",
+    "correct": "An ad blocker stopped the scripts. Add the portal to its allowed list.",
+    "wrong": "Add the portal to its blocked list."
+   },
+   {
+    "cause": "The proxy setting pointed to a retired server",
+    "sign": "Error shows \"proxy server refusing connections\"",
+    "question": "proxy server refusing connections",
+    "fix": "Set the proxy to automatic detection",
+    "correct": "The configured proxy no longer exists. Use automatic proxy detection.",
+    "wrong": "Restart the retired proxy server."
+   }
+  ]
+ },
+ {
+  "id": "database",
+  "service": "Order database",
+  "category": "Application",
+  "subcategory": "Database",
+  "symptoms": [
+   "Order application reports database timeouts",
+   "Reports from the order system fail",
+   "Queries on the order database are very slow"
+  ],
+  "questions": [
+   "the order system keeps timing out",
+   "order reports do not finish"
+  ],
+  "causes": [
+   {
+    "cause": "The connection pool was too small for the load",
+    "sign": "Log shows \"connection pool exhausted\" with 20 connections",
+    "question": "connection pool exhausted",
+    "fix": "Raise the pool size to 80 and restart the application",
+    "correct": "The pool had only 20 connections. Increase it to 80 and restart the application.",
+    "wrong": "Decrease it to 10 and restart the application."
+   },
+   {
+    "cause": "An index was missing after the last migration",
+    "sign": "Slow query log shows a full scan of the orders table",
+    "question": "full table scan on orders since the migration",
+    "fix": "Create the index on orders by customer and date",
+    "correct": "The migration left out an index on orders. Create it on customer and date.",
+    "wrong": "The migration deleted all rows from orders."
+   },
+   {
+    "cause": "A nightly report held locks until the morning",
+    "sign": "Timeouts happen only between 08:00 and 09:00",
+    "question": "order timeouts only early in the morning",
+    "fix": "Run the nightly report on the read replica",
+    "correct": "The report was still locking tables in the morning. Run it against the read replica.",
+    "wrong": "Run it against the primary server."
+   }
+  ]
+ },
+ {
+  "id": "api",
+  "service": "Payment service",
+  "category": "Application",
+  "subcategory": "Interface",
+  "symptoms": [
+   "Payment interface returns errors",
+   "Payments fail with server errors",
+   "Checkout cannot reach the payment service"
+  ],
+  "questions": [
+   "customers cannot pay",
+   "payment calls are failing"
+  ],
+  "causes": [
+   {
+    "cause": "The access token had expired and was not renewed",
+    "sign": "Service answers with status 401",
+    "question": "payment api gives 401",
+    "fix": "Renew the token and schedule renewal every 12 hours",
+    "correct": "The token had run out. Renew it and schedule a renewal every 12 hours.",
+    "wrong": "Schedule a renewal every 12 months."
+   },
+   {
+    "cause": "The service ran out of memory and restarted",
+    "sign": "Container was stopped with exit code 137",
+    "question": "container exit code 137 on payments",
+    "fix": "Raise the memory limit to 2 GB and fix the leak in the receipt cache",
+    "correct": "The container was killed for using too much memory. Give it 2 GB and fix the receipt cache leak.",
+    "wrong": "The container was killed by an attacker."
+   },
+   {
+    "cause": "The rate limit of the provider was exceeded",
+    "sign": "Service answers with status 429 during sales",
+    "question": "we get 429 from the payment provider in a sale",
+    "fix": "Queue the requests and retry with a growing delay",
+    "correct": "Too many requests were sent to the provider. Queue them and retry with increasing delays.",
+    "wrong": "Send all requests again at once."
+   }
+  ]
+ },
+ {
+  "id": "cert",
+  "service": "Web gateway",
+  "category": "Security",
+  "subcategory": "Certificate",
+  "symptoms": [
+   "Website shows a security warning",
+   "Customers see an unsafe connection message",
+   "Partner cannot connect over HTTPS"
+  ],
+  "questions": [
+   "our website says it is not safe",
+   "partners get a security error on our site"
+  ],
+  "causes": [
+   {
+    "cause": "The server certificate had expired",
+    "sign": "Warning shows the date of yesterday",
+    "question": "certificate date passed yesterday",
+    "fix": "Install the renewed certificate and turn on automatic renewal 30 days before expiry",
+    "correct": "The certificate ran out. Install the new one and enable automatic renewal 30 days ahead.",
+    "wrong": "Enable automatic renewal 30 days after expiry."
+   },
+   {
+    "cause": "The intermediate certificate was missing",
+    "sign": "Only older phones and one partner are affected",
+    "question": "only old phones get the security warning",
+    "fix": "Install the full certificate chain on the gateway",
+    "correct": "The chain lacked the intermediate certificate. Put the complete chain on the gateway.",
+    "wrong": "The private key had been stolen."
+   },
+   {
+    "cause": "The new host name was not in the certificate",
+    "sign": "Warning appears only on the shop address",
+    "question": "security warning just on the shop address",
+    "fix": "Order a certificate that includes the shop host name",
+    "correct": "The certificate did not cover the shop name. Order one that lists it.",
+    "wrong": "Remove the shop from the internet."
+   }
+  ]
+ },
+ {
+  "id": "backup",
+  "service": "Backup",
+  "category": "Infrastructure",
+  "subcategory": "Backup jobs",
+  "symptoms": [
+   "Nightly backup failed",
+   "Backup job did not finish",
+   "Backup report shows errors for several servers"
+  ],
+  "questions": [
+   "did last night's backup work, it shows red",
+   "backups are not completing"
+  ],
+  "causes": [
+   {
+    "cause": "The backup storage was full",
+    "sign": "Storage shows 98 percent used",
+    "question": "backup storage at 98 percent",
+    "fix": "Delete restore points older than 30 days and add 4 TB",
+    "correct": "The backup target had no space. Remove restore points older than 30 days and add 4 TB.",
+    "wrong": "Remove all restore points and add 4 TB."
+   },
+   {
+    "cause": "The service account password had been changed",
+    "sign": "Log shows a login failure for the backup account",
+    "question": "login failure for the backup account in the job log",
+    "fix": "Store the new password in the backup console and rerun the job",
+    "correct": "The backup account's password was changed. Update it in the console and run the job again.",
+    "wrong": "Give every user the backup password."
+   },
+   {
+    "cause": "Two jobs ran on the same server at once",
+    "sign": "Error says the snapshot is in use",
+    "question": "snapshot is in use error during backup",
+    "fix": "Start the second job at 02:00 instead of 00:00",
+    "correct": "Two jobs overlapped on one server. Move the second one to 02:00.",
+    "wrong": "Move the second one to 00:00."
+   }
+  ]
+ },
+ {
+  "id": "phone",
+  "service": "Mobile devices",
+  "category": "Hardware",
+  "subcategory": "Smartphone",
+  "symptoms": [
+   "Company phone does not synchronise",
+   "Calendar on the phone is out of date",
+   "Mobile device lost its company apps"
+  ],
+  "questions": [
+   "work calendar on my phone is old",
+   "my company apps vanished from my phone"
+  ],
+  "causes": [
+   {
+    "cause": "The device was marked as not compliant",
+    "sign": "Management portal lists an outdated system version",
+    "question": "phone marked not compliant",
+    "fix": "Update the phone to the current system version and check in again",
+    "correct": "An outdated system made the phone non-compliant. Update it and check in once more.",
+    "wrong": "Switch off the compliance check for all phones."
+   },
+   {
+    "cause": "Mobile data was blocked for company apps",
+    "sign": "Sync works on Wi-Fi only",
+    "question": "phone only syncs on wifi",
+    "fix": "Allow mobile data for the mail and calendar apps",
+    "correct": "Company apps could not use mobile data. Allow it for mail and calendar.",
+    "wrong": "The phone contract had been cancelled."
+   },
+   {
+    "cause": "The management profile had been removed",
+    "sign": "User deleted a profile to save space",
+    "question": "deleted a profile on my phone and now work apps are gone",
+    "fix": "Enrol the phone again with the company portal app",
+    "correct": "The management profile was deleted. Enrol the phone once more in the company portal app.",
+    "wrong": "Buy a new phone."
+   }
+  ]
+ },
+ {
+  "id": "screen",
+  "service": "Workstation",
+  "category": "Hardware",
+  "subcategory": "Monitor",
+  "symptoms": [
+   "External monitor stays black",
+   "Second screen is not detected",
+   "Picture on the external screen flickers"
+  ],
+  "questions": [
+   "my second display is not showing anything",
+   "monitor problem at my desk"
+  ],
+  "causes": [
+   {
+    "cause": "The docking station firmware was outdated",
+    "sign": "Works when the monitor is plugged directly into the laptop",
+    "question": "monitor works directly but not through the dock",
+    "fix": "Update the dock firmware to version 2.4 and power it off for 10 seconds",
+    "correct": "Old firmware in the dock was the problem. Update to 2.4 and cut its power for 10 seconds.",
+    "wrong": "Update to 2.4 and cut its power for 10 hours."
+   },
+   {
+    "cause": "The cable did not support the resolution",
+    "sign": "Screen flickers only at 4K",
+    "question": "flicker only at 4k",
+    "fix": "Replace the cable with a certified DisplayPort 1.4 cable",
+    "correct": "The cable could not carry 4K. Swap it for a certified DisplayPort 1.4 cable.",
+    "wrong": "Swap it for a VGA cable."
+   },
+   {
+    "cause": "The graphics driver failed after an update",
+    "sign": "Black screen since the driver update on Monday",
+    "question": "black external screen since monday's graphics update",
+    "fix": "Roll the graphics driver back to the previous version",
+    "correct": "The latest graphics driver was faulty. Go back to the previous version.",
+    "wrong": "Install the latest driver again."
+   }
+  ]
+ },
+ {
+  "id": "onboarding",
+  "service": "Access management",
+  "category": "Request",
+  "subcategory": "New employee",
+  "symptoms": [
+   "New employee has no accounts",
+   "Starter cannot access any system",
+   "Accounts for a new colleague are incomplete"
+  ],
+  "questions": [
+   "a new team member starts today and nothing works for them",
+   "new starter has no logins"
+  ],
+  "causes": [
+   {
+    "cause": "The start date in the HR system was wrong",
+    "sign": "HR record shows a start date next month",
+    "question": "hr has the wrong start date for our new hire",
+    "fix": "Correct the start date in the HR system; accounts are created within 4 hours",
+    "correct": "The HR record had a wrong start date. Fix it and the accounts appear within 4 hours.",
+    "wrong": "Fix it and the accounts appear within 4 weeks."
+   },
+   {
+    "cause": "The manager had not approved the request",
+    "sign": "Request is waiting for approval for 3 days",
+    "question": "access request waiting for approval",
+    "fix": "Ask the manager to approve the request in the portal",
+    "correct": "The request was still waiting for the manager. Ask them to approve it in the portal.",
+    "wrong": "The request had been rejected by security."
+   },
+   {
+    "cause": "No licence was left for the office suite",
+    "sign": "Assignment fails with \"no available licences\"",
+    "question": "no available licences for the new colleague",
+    "fix": "Release licences of former employees and assign one",
+    "correct": "All office licences were taken. Free those of former employees and assign one.",
+    "wrong": "Share a colleague's account."
+   }
+  ]
+ },
+ {
+  "id": "phishing",
+  "service": "E-mail security",
+  "category": "Security",
+  "subcategory": "Suspicious mail",
+  "symptoms": [
+   "User reports a suspicious message",
+   "Several people received a fake invoice",
+   "User clicked a link in an unknown message"
+  ],
+  "questions": [
+   "I got a strange email, what now",
+   "think i received a scam mail"
+  ],
+  "causes": [
+   {
+    "cause": "The message imitated the finance department",
+    "sign": "Sender address uses a look-alike domain",
+    "question": "fake finance email from a look-alike domain",
+    "fix": "Block the sender domain and remove the message from all mailboxes",
+    "correct": "Someone posed as finance from a similar domain. The domain was blocked and the mail removed everywhere.",
+    "wrong": "The mail really came from finance."
+   },
+   {
+    "cause": "The user had entered the password on a fake page",
+    "sign": "User typed the password into a linked page",
+    "question": "i typed my password into a fake page",
+    "fix": "Reset the password at once and end all open sessions",
+    "correct": "The password was given to a fake site. Reset it immediately and close all sessions.",
+    "wrong": "Wait 7 days and then reset the password."
+   },
+   {
+    "cause": "An attachment carried a harmful macro",
+    "sign": "Attached spreadsheet asks to enable content",
+    "question": "spreadsheet attachment asks me to enable content",
+    "fix": "Isolate the computer and run an offline scan",
+    "correct": "The attachment contained a malicious macro. Take the computer off the network and scan it offline.",
+    "wrong": "Enable the content and scan it offline."
+   }
+  ]
+ },
+ {
+  "id": "deploy",
+  "service": "Release pipeline",
+  "category": "Application",
+  "subcategory": "Deployment",
+  "symptoms": [
+   "Deployment to production failed",
+   "New release is not live",
+   "Release pipeline stops with an error"
+  ],
+  "questions": [
+   "our release did not go out",
+   "the build pipeline is red"
+  ],
+  "causes": [
+   {
+    "cause": "A required setting was missing in production",
+    "sign": "Log shows \"DATABASE_URL is not set\"",
+    "question": "DATABASE_URL is not set",
+    "fix": "Add the setting to the production configuration and start the release again",
+    "correct": "A setting was missing in production. Add it to the configuration and rerun the release.",
+    "wrong": "Delete the production database and rerun the release."
+   },
+   {
+    "cause": "The health check gave up after 10 seconds",
+    "sign": "Rollback starts right after the new version boots",
+    "question": "new version is rolled back right after it boots",
+    "fix": "Raise the health check timeout to 60 seconds",
+    "correct": "The health check waited only 10 seconds. Extend the timeout to 60 seconds.",
+    "wrong": "Extend the timeout to 600 seconds."
+   },
+   {
+    "cause": "The image registry refused the login",
+    "sign": "Log shows \"pull access denied\"",
+    "question": "pull access denied",
+    "fix": "Renew the registry token in the pipeline secrets",
+    "correct": "The pipeline could not log in to the registry. Renew the token in its secrets.",
+    "wrong": "Make the registry public."
+   }
+  ]
+ }
+]
