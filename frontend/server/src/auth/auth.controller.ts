@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import { Body, Controller, Get, Ip, Post } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { RegisterUserDto } from '../users/dto/register-user.dto';
 import { LoginUserDto } from '../users/dto/login-user.dto';
@@ -16,8 +16,8 @@ export class AuthController {
   }
 
   @Post('login')
-  async login(@Body() dto: LoginUserDto) {
-    return this.authService.login(dto);
+  async login(@Body() dto: LoginUserDto, @Ip() address: string) {
+    return this.authService.login(dto, address);
   }
 
   @Get('sso-login')
@@ -32,12 +32,12 @@ export class AuthController {
   
 
   @Post('forgot-password')
-  async forgotPassword(@Body() dto: ForgotPasswordDto) {
-    return this.authService.forgotPassword(dto);
+  async forgotPassword(@Body() dto: ForgotPasswordDto, @Ip() address: string) {
+    return this.authService.forgotPassword(dto, address);
   }
 
   @Post('reset-password')
-  async resetPassword(@Body() dto: ResetPasswordDto) {
-    return this.authService.resetPassword(dto);
+  async resetPassword(@Body() dto: ResetPasswordDto, @Ip() address: string) {
+    return this.authService.resetPassword(dto, address);
   }
 }

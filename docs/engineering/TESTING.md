@@ -34,8 +34,11 @@ Run from `frontend/client/`: `npm ci`, then `npm test` (needs Chrome).
 
 ## Admin API
 
-Run from `frontend/server/`: `npm ci`, then `npm test`. Covers the login guard and password reset codes; the other tests only
-check that a class can be created.
+Run from `frontend/server/`: `npm ci`, then `npm test`. Covers settings, input checks, error messages, the login guard,
+passwords, login limits and reset codes; the other tests only check that a class can be created.
+
+The limits must also hold when requests arrive together, which only a real MongoDB can show. Those tests are skipped unless
+`MONGO_TEST_URI` is set, for example to `mongodb://localhost:27017`. They use a database of their own and delete it afterwards.
 
 ## Not covered
 

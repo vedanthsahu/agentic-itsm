@@ -1,4 +1,5 @@
-import { IsArray, IsBoolean, IsEmail, IsNotEmpty, IsOptional, IsString, MinLength } from 'class-validator';
+import { IsArray, IsBoolean, IsEmail, IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import { GoodPassword } from 'src/common/passwords/password-rules';
 
 export class CreateUserDto {
   @IsString()
@@ -12,8 +13,7 @@ export class CreateUserDto {
   @IsEmail()
   user_email: string;
 
-  @IsString()
-  @MinLength(6)
+  @GoodPassword()
   @IsOptional()
   password: string;
 

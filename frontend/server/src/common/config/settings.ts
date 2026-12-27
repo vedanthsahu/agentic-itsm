@@ -15,6 +15,9 @@ export function checkSettings(env: Record<string, any>) {
         `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`,
     );
   }
+  if (env.TRUST_PROXY && !/^\d+$/.test(env.TRUST_PROXY)) {
+    problems.push('TRUST_PROXY must be the number of proxies in front of this server, for example 1.');
+  }
   if (problems.length) throw new Error(`Check the settings in .env:\n- ${problems.join('\n- ')}`);
   return env;
 }

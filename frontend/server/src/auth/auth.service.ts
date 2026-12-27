@@ -2,11 +2,10 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
-  NotFoundException,
+  Logger,
   UnauthorizedException,
 } from '@nestjs/common';
-import { randomInt } from 'crypto';
-import * as bcrypt from 'bcryptjs';
+import { createHmac, randomInt, timingSafeEqual } from 'crypto';
 import * as jwt from 'jsonwebtoken';
 import { UsersService } from '../users/user.service';
 import { RegisterUserDto } from '../users/dto/register-user.dto';
@@ -20,9 +19,16 @@ import { Role } from 'src/role/schemas/role.schema';
 import { SsoLoginDto } from '../users/dto/sso-login.dto';
 import { ConfigService } from '@nestjs/config';
 import { MailService } from 'src/common/services/mail.service';
+import { checkPassword, hashPassword } from 'src/common/passwords/passwords';
+import { LoginLimitsService } from './login-limits.service';
+
+const TRIES_PER_ACCOUNT = 5;
+const TRIES_PER_ADDRESS = 50;
+const CODE_MINUTES = 10;
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
   private JWT_SECRET = process.env.JWT_SECRET;
   private EXPIRES_IN = process.env.EXPIRES_IN || '1h';
   private ssoServerUrl = this.configService.get<string>("SSO_SERVER_URL")
@@ -35,6 +41,7 @@ export class AuthService {
     private readonly rolesService: RoleService,
     private readonly configService: ConfigService,
     private readonly mailService: MailService,
+    private readonly limits: LoginLimitsService,
   ) {}
 
   async registerUser(dto: RegisterUserDto) {
@@ -51,7 +58,7 @@ export class AuthService {
     if (userIdExisting)
       throw new ConflictException('User Id already registered');
 
-    const hashedPassword = await bcrypt.hash(dto.password, 10);
+    const hashedPassword = await hashPassword(dto.password);
 
     const user = await this.usersService.createUser({
       first_name: dto.first_name,
@@ -73,18 +80,23 @@ export class AuthService {
     };
   }
 
-  async login(dto: LoginUserDto) {
-    const user = await this.usersService.findOne({
+  async login(dto: LoginUserDto, address: string) {
+    const addressKey = `login-address:${address}`;
+    await this.limits.take(addressKey, TRIES_PER_ADDRESS);
+    const user = await this.usersService.findActive({
       $or: [{ user_id: dto.loginId }, { user_email: dto.loginId }],
-      is_deleted: false,
     });
+    // Counted before the check, so that many requests at once cannot get extra tries
+    const accountKey = loginKey(user?.user_email ?? dto.loginId);
+    await this.limits.take(accountKey, TRIES_PER_ACCOUNT);
 
-    if (!user) {
-      throw new NotFoundException('User not found');
+    const { ok, outdated } = await checkPassword(dto.password, user?.password_hash);
+    if (!ok) throw new UnauthorizedException('Wrong login or password');
+
+    await Promise.all([this.limits.clear(accountKey), this.limits.giveBack(addressKey)]);
+    if (outdated) {
+      await this.usersService.replacePassword(user._id, user.password_hash, await hashPassword(dto.password));
     }
-
-    const isMatch = await bcrypt.compare(dto.password, user.password_hash);
-    if (!isMatch) throw new UnauthorizedException('Invalid credentials');
 
     const session = await this.sessionService.create({
       user_email: user.user_email,
@@ -128,60 +140,48 @@ export class AuthService {
     };
   }
 
-  // Generate a 6-digit OTP
-  private generateOtp(): string {
-    return randomInt(100000, 1000000).toString();
+  async forgotPassword(dto: ForgotPasswordDto, address: string) {
+    await this.limits.take(`reset-address:${address}`, TRIES_PER_ADDRESS);
+    await this.limits.take(`reset-account:${dto.user_email.toLowerCase()}`, TRIES_PER_ACCOUNT);
+
+    // Not awaited: neither the answer nor the time it takes may show whether the account exists
+    this.sendResetCode(dto.user_email).catch((error) =>
+      this.logger.error(`Could not send a password reset code: ${error.message}`, error.stack),
+    );
+    return { message: `If this account exists, a code is on its way. It is valid for ${CODE_MINUTES} minutes.` };
   }
 
-  async forgotPassword(dto: ForgotPasswordDto) {
-    const user = await this.usersService.findOne({
-      user_email: dto.user_email,
-      is_deleted: false,
-    });
-    if (!user) throw new NotFoundException('User not found');
+  private async sendResetCode(user_email: string) {
+    const user = await this.usersService.findActive({ user_email });
+    if (!user) return;
 
-    const otp = this.generateOtp();
-    const expiry = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
-
-    user.reset_password_otp = otp;
-    user.otp_expires_at = expiry;
-    await user.save();
+    const code = randomInt(10_000_000, 100_000_000).toString();
+    const expires = new Date(Date.now() + CODE_MINUTES * 60 * 1000);
+    await this.usersService.setResetCode(user._id, this.hashCode(user._id, code), expires);
 
     if (process.env.SMTP_USER) {
-      await this.mailService.sendResetOtp(user.user_email, otp);
+      await this.mailService.sendResetOtp(user.user_email, code);
     } else {
       // Only for local use: whoever can read this log can reset the password
-      console.log(`No mail account is set up. OTP for ${dto.user_email}: ${otp}`);
+      console.log(`No mail account is set up. OTP for ${user.user_email}: ${code}`);
     }
-
-    return { message: 'OTP sent to registered email (valid for 10 minutes)' };
   }
 
-  async resetPassword(dto: ResetPasswordDto) {
-    const user = await this.usersService.findOne({
-      user_email: dto.user_email,
-      is_deleted: false,
-    });
-    if (!user) throw new NotFoundException('User not found');
+  /** Keyed, because a plain hash of 8 digits can be reversed by trying them all. */
+  private hashCode(userId: unknown, code: string) {
+    return createHmac('sha256', this.JWT_SECRET).update(`password-reset:${userId}:${code}`).digest('hex');
+  }
 
-    if (!user.reset_password_otp || !user.otp_expires_at) {
-      throw new BadRequestException('No OTP requested');
-    }
+  async resetPassword(dto: ResetPasswordDto, address: string) {
+    await this.limits.take(`reset-address:${address}`, TRIES_PER_ADDRESS);
+    const user = await this.usersService.useResetTry(dto.user_email, TRIES_PER_ACCOUNT);
+    const done =
+      user &&
+      timingSafeEqual(Buffer.from(user.reset_code_hash), Buffer.from(this.hashCode(user._id, dto.otp))) &&
+      (await this.usersService.finishReset(user._id, user.reset_code_hash, await hashPassword(dto.password)));
+    if (!done) throw new BadRequestException('The code is wrong or no longer valid. You can request a new one.');
 
-    if (user.otp_expires_at < new Date()) {
-      throw new BadRequestException('OTP expired');
-    }
-
-    if (user.reset_password_otp != dto.otp) {
-      throw new BadRequestException('Invalid OTP');
-    }
-
-    user.password_hash = await bcrypt.hash(dto.password, 10);
-    user.reset_password_otp = undefined;
-    user.otp_expires_at = undefined;
-
-    await user.save();
-
+    await this.limits.clear(loginKey(user.user_email));
     return { message: 'Password reset successful' };
   }
 
@@ -278,4 +278,8 @@ export class AuthService {
       },
     };
   }
+}
+
+function loginKey(login: string) {
+  return `login-account:${login.toLowerCase()}`;
 }

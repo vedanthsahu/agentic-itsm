@@ -121,6 +121,7 @@ an incident, and the API creates it in ServiceNow without human review. It also 
 | MongoDB | `incidents`, `notifications` | Incidents created from CloudWatch logs |
 | MongoDB | `docs_embeddings` | Legacy. Nothing writes it any more, but it is still loaded into Milvus. |
 | MongoDB | `incident_log_claims` | Log messages that already have a ticket, to avoid duplicates (AD-10) |
+| MongoDB | `login_attempts` | Counters for login and password reset limits, removed automatically (AD-11) |
 | MongoDB | `category`, `models`, plus permissions, sessions and tenants | Admin API schemas |
 | Milvus | `itsm_documents` | `id`, 384-dimension `vector` (L2), and dynamic fields: `text`, `filename`, `file_id`, `chunk_index`, `tenant_id`, `category`, `mongo_id`, `page_number`, `linked_page_ids`, `covered_pages` |
 | Elasticsearch | `snow_incidents` | Incident JSON with automatic mapping. ID = incident number. |
