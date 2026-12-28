@@ -18,10 +18,6 @@ export class UsersService {
     return this.userModel.findOne(filter).exec();
   }
 
-  async findById(id: string): Promise<User | null> {
-    return this.userModel.findById(id).exec();
-  }
-
   async findAll(): Promise<User[]> {
     return this.userModel.find({ is_deleted: false }).exec();
   }
@@ -82,12 +78,13 @@ export class UsersService {
       .exec();
   }
 
-  /** Sets the new password and removes the code in one step, so that a code works only once. */
+  /** Sets the new password, ends all sessions and removes the code in one step, so that a code works only once. */
   async finishReset(id: unknown, codeHash: string, passwordHash: string): Promise<boolean> {
     const { modifiedCount } = await this.userModel.updateOne(
       { _id: id, reset_code_hash: codeHash },
       {
         $set: { password_hash: passwordHash },
+        $inc: { session_version: 1 },
         $unset: { reset_code_hash: 1, reset_code_expires_at: 1, reset_code_tries: 1 },
       },
     );

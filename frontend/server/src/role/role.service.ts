@@ -56,6 +56,12 @@ export class RoleService {
     return role;
   }
 
+  /** Everything these roles allow together. Roles that no longer exist allow nothing. */
+  async permissionsOf(roleIds: string[], tenantId: string): Promise<string[]> {
+    const roles = await this.roleModel.find({ role_id: { $in: roleIds }, tenant_id: tenantId }).exec();
+    return [...new Set(roles.flatMap((role) => role.permissions ?? []))];
+  }
+
   async update(id: string, updateRoleDto: UpdateRoleDto): Promise<Role> {
     const updated = await this.roleModel
       .findOneAndUpdate({ role_id: id }, updateRoleDto, { new: true })

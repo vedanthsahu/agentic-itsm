@@ -1,30 +1,39 @@
 import { UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import * as jwt from 'jsonwebtoken';
+import { Public } from '../../decorators/public.decorator';
 import { AuthGuard } from './auth.guard';
 
 describe('AuthGuard', () => {
-  function check(authorization?: string) {
-    process.env.JWT_SECRET = 'right-secret';
-    const request: any = { headers: { authorization } };
+  const user = { user_email: 'a@example.com' };
+  const loginCheck = { check: jest.fn(async (token?: string) => (token === 'good' ? user : null)) };
+  const guard = new AuthGuard(new Reflector(), loginCheck as any);
+
+  function check(headers: Record<string, string>, handler: any = () => null) {
+    const request: any = { headers };
     const context: any = {
-      getHandler: () => check,
+      getHandler: () => handler,
       getClass: () => AuthGuard,
       switchToHttp: () => ({ getRequest: () => request }),
     };
-    return { allowed: new AuthGuard(new Reflector()).canActivate(context), request };
+    return guard.canActivate(context).then((allowed) => ({ allowed, user: request.user }));
   }
 
-  afterEach(() => delete process.env.JWT_SECRET);
-
-  it('accepts a token signed with our secret', () => {
-    const { allowed, request } = check(`Bearer ${jwt.sign({ user_email: 'a@example.com' }, 'right-secret')}`);
-    expect(allowed).toBe(true);
-    expect(request.user.user_email).toBe('a@example.com');
+  it('lets a logged-in person through and says who it is', async () => {
+    expect(await check({ cookie: 'a=1; itsm_access=good; b=2' })).toEqual({ allowed: true, user });
   });
 
-  it('rejects a missing token and one signed with another secret', () => {
-    expect(() => check()).toThrow(UnauthorizedException);
-    expect(() => check(`Bearer ${jwt.sign({}, 'wrong-secret')}`)).toThrow(UnauthorizedException);
+  it.each([
+    ['nothing', {}],
+    ['a wrong token', { cookie: 'itsm_access=bad' }],
+    ['a cookie with a similar name', { cookie: 'xitsm_access=good' }],
+    ['a header instead of the cookie', { authorization: 'Bearer good' }],
+  ])('refuses %s', async (_name, headers) => {
+    await expect(check(headers as any)).rejects.toThrow(UnauthorizedException);
+  });
+
+  it('leaves public pages open', async () => {
+    const open = () => null;
+    Public()(open);
+    expect(await check({}, open)).toEqual({ allowed: true, user: undefined });
   });
 });

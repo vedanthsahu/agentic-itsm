@@ -6,19 +6,20 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { createHmac, randomInt, timingSafeEqual } from 'crypto';
-import * as jwt from 'jsonwebtoken';
 import { UsersService } from '../users/user.service';
 import { RegisterUserDto } from '../users/dto/register-user.dto';
 import { LoginUserDto } from '../users/dto/login-user.dto';
 import { ForgotPasswordDto } from '../users/dto/forgot-password.dto';
 import { ResetPasswordDto } from '../users/dto/reset-password.dto';
 import { TenantService } from 'src/tenants/tenant.service';
+import { Session } from 'src/sessions/schemas/session.schema';
 import { SessionService } from 'src/sessions/session.service';
-import { RoleService } from 'src/role/role.service';
-import { Role } from 'src/role/schemas/role.schema';
 import { MailService } from 'src/common/services/mail.service';
 import { checkPassword, hashPassword } from 'src/common/passwords/passwords';
+import { LoggedInUser, LoginCheckService } from './login-check.service';
+import { NewLogin } from './login-cookies';
 import { LoginLimitsService } from './login-limits.service';
+import { LoginTokens } from './login-tokens';
 
 const TRIES_PER_ACCOUNT = 5;
 const TRIES_PER_ADDRESS = 50;
@@ -28,13 +29,13 @@ const CODE_MINUTES = 10;
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
   private JWT_SECRET = process.env.JWT_SECRET;
-  private EXPIRES_IN = process.env.EXPIRES_IN || '1h';
 
   constructor(
     private readonly usersService: UsersService,
     private readonly tenantService: TenantService,
-    private readonly sessionService: SessionService,
-    private readonly rolesService: RoleService,
+    private readonly sessions: SessionService,
+    private readonly loginCheck: LoginCheckService,
+    private readonly tokens: LoginTokens,
     private readonly mailService: MailService,
     private readonly limits: LoginLimitsService,
   ) {}
@@ -93,46 +94,26 @@ export class AuthService {
       await this.usersService.replacePassword(user._id, user.password_hash, await hashPassword(dto.password));
     }
 
-    const session = await this.sessionService.create({
-      user_email: user.user_email,
-      tenant_id: user.tenant_id,
-    });
+    const { session, token } = await this.sessions.start(user);
+    return this.newLogin(session, await this.loginCheck.describe(user, session), token);
+  }
 
-    const permissions = await this.getMergedPermissions(
-      user.roles,
-      user.tenant_id,
-    );
-    const token = jwt.sign(
-      {
-        sub: user._id,
-        // user_id:user?.user_id,
-        user_email: user.user_email,
-        tenant_id: user.tenant_id,
-        session_id: session._id,
-        roles: user.roles,
-        permissions,
-      },
-      this.JWT_SECRET,
-      {
-        expiresIn: this.EXPIRES_IN,
-      },
-    );
+  /** Continues a session. Nobody comes back when the token is not valid or the person may no longer log in. */
+  async renew(refreshToken?: string) {
+    const renewed = refreshToken && (await this.sessions.renew(refreshToken));
+    const user = renewed && (await this.loginCheck.userOf(renewed.session));
+    return user ? this.newLogin(renewed.session, user, renewed.token) : null;
+  }
 
-    return {
-      message: 'Login successful',
-      access_token: token,
-      user: {
-        user_email: user.user_email,
-        first_name: user.first_name,
-        last_name: user.last_name,
-        roles: user.roles,
-        permissions,
-        user_id: user.user_id,
-        tenant_id: user.tenant_id,
-        session_id: session._id,
-        preferences: user.preferences,
-      },
-    };
+  async logout({ access, refresh }: { access?: string; refresh?: string }) {
+    if (refresh) await this.sessions.endByToken(refresh);
+    const claims = this.tokens.read(access);
+    if (claims) await this.sessions.end(claims.sessionId);
+  }
+
+  private newLogin(session: Session, user: LoggedInUser, refreshToken?: string): NewLogin & { user: LoggedInUser } {
+    const accessToken = this.tokens.create(String(session.user_id), String(session._id));
+    return { accessToken, refreshToken, expiresAt: session.expires_at, user };
   }
 
   async forgotPassword(dto: ForgotPasswordDto, address: string) {
@@ -178,30 +159,6 @@ export class AuthService {
 
     await this.limits.clear(loginKey(user.user_email));
     return { message: 'Password reset successful' };
-  }
-
-  async getMergedPermissions(
-    roleIds: string[],
-    tenantId: string,
-  ): Promise<string[]> {
-    // Fetch roles in parallel and handle failures individually
-    const rolePromises = roleIds.map((id) =>
-      this.rolesService.findOneByIdAndTenant(id, tenantId),
-    );
-    
-    const results = await Promise.allSettled(rolePromises);
-
-    // Filter out rejected promises
-    const rolesData = results
-      .filter((r) => r.status === 'fulfilled')
-      .map((r: PromiseFulfilledResult<Role>) => r.value);
-
-    // Merge permissions from all successfully fetched roles
-    const mergedPermissions = [
-      ...new Set(rolesData.flatMap((role) => role.permissions || [])),
-    ];
-
-    return mergedPermissions;
   }
 }
 
