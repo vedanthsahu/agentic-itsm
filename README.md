@@ -4,7 +4,7 @@ Background for people working on [Agentic ITSM](https://github.com/vedanthsahu/a
 and what comes next. This branch holds only notes. The code is on
 [`main`](https://github.com/vedanthsahu/agentic-itsm/tree/main).
 
-Last updated: 2026-12-26, for `main` at commit `b42d239`.
+Last updated: 2026-12-28, for `main` at commit `7f2370c`.
 
 - **This page:** vision, status, plan and how to start
 - **[HOW_IT_WORKS.md](HOW_IT_WORKS.md):** a question from start to finish, and the reasons behind the design
@@ -43,8 +43,10 @@ network, with test data.
 | Failures | Retries, clear errors when document search is down, and answers from the sources that still work |
 | Chat fixes | No crash when the classifier is unsure; ordinary questions are no longer taken for "show more" |
 | Voice | The voice page matches the live voice server again |
-| Accounts | Password reset codes are sent by e-mail |
-| Search quality | An offline evaluation tool, with first results on public datasets |
+| Accounts | Stronger password storage, limits on login attempts, and reset codes sent by e-mail |
+| Login | Sessions in secure cookies that can be ended from the server. A password reset ends all of them. Single sign-on is off until it is rebuilt |
+| Settings and input | Settings checks at start-up, stricter input checks, and short error messages with a reference number that leads to the details in the logs |
+| Search quality | An offline evaluation tool for search and answers, a made-up demo dataset, and first results on public datasets |
 | Setup | A Docker Compose file for local databases, example settings, and a script that creates the first user |
 | Tests | Tests for all three parts that need no API keys |
 
@@ -53,16 +55,11 @@ The tests use fake services and do not cover everything; see
 against the real service since the last changes: Milvus, OpenAI, ServiceNow, Confluence, AWS, voice and Graph RAG. The Docker
 Compose file for the databases has not been run yet either.
 
-### Built, not on `main` yet
-
-Settings checks at start-up, stricter input checks, and short error messages with a reference number that leads to the details
-in the logs.
-
 ### Planned
 
 | Stage | Result |
 |---|---|
-| 1. Security (in progress) | Safe to give to other people |
+| 1. Security (in progress; next: the same login for the AI API) | Safe to give to other people |
 | 2. Runs anywhere | One command, sample data, a choice of AI model, automatic tests on GitHub |
 | 3. Reliable and fast | Caching, rate limits, safe repeats, pagination |
 | 4. Visible | Structured logs, traces and measured answer quality |
@@ -86,6 +83,10 @@ Details: [ROADMAP.md](https://github.com/vedanthsahu/agentic-itsm/blob/main/docs
 
 Good to know:
 
+- Open the web client at `http://localhost:4200`, not `127.0.0.1`: the admin API accepts changes only from the address in
+  `APP_URL`.
+- After an update, compare your `.env` files with the examples. The admin API now needs `LOGIN_PRIVATE_KEY`; SETUP.md explains
+  how to create it.
 - An expected failure (`xfail`) in the backend tests marks a known bug. After fixing it, remove the marker and keep the test.
 - Search changes need measurements. Changes proven only on public data stay switched off by default.
 - Add new design decisions to the end of
