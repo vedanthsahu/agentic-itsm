@@ -105,6 +105,8 @@ def test_the_judge_is_measured_against_the_labels():
         {"text": "bad but missed", "supported": False, "kind": "invented"}]}]
     quality = judge_quality(evaluate_answers(answers, CORPUS, FixedJudge("good", "bad but missed")), answers)
     assert quality["accuracy"] == 0.5
+    assert quality["confusion"] == {"unsupported_caught": 1, "unsupported_missed": 1, "supported_flagged": 1,
+                                    "supported_accepted": 1}
     assert quality["unsupported_precision"] == 0.5
     assert quality["unsupported_recall"] == 0.5
     assert quality["correct_by_kind"] == {"correct": 0.5, "invented": 0.0, "wrong": 1.0}

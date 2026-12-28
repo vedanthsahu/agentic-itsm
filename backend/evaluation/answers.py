@@ -193,7 +193,11 @@ def judge_quality(result: dict, answers: Sequence[dict]) -> Optional[dict]:
         return None
     caught = sum(not label and not verdict for label, verdict in pairs)
     flagged, bad = sum(not v for _, v in pairs), sum(not label for label, _ in pairs)
-    return {"claims": len(pairs), "accuracy": sum(label == v for label, v in pairs) / len(pairs),
+    accepted = sum(label and verdict for label, verdict in pairs)
+    return {"claims": len(pairs),
+            "confusion": {"unsupported_caught": caught, "unsupported_missed": bad - caught,
+                          "supported_flagged": flagged - caught, "supported_accepted": accepted},
+            "accuracy": sum(label == v for label, v in pairs) / len(pairs),
             "unsupported_precision": caught / flagged if flagged else None,
             "unsupported_recall": caught / bad if bad else None,
             "correct_by_kind": {k: sum(v) / len(v) for k, v in sorted(by_kind.items())}}
@@ -220,4 +224,7 @@ def answers_to_markdown(meta: dict, results: Sequence[dict]) -> str:
             cells = [q["accuracy"], q["unsupported_precision"], q["unsupported_recall"],
                      *(q["correct_by_kind"].get(k) for k in kinds)]
             lines.append(f"| {r['judge']} | {q['claims']} | " + " | ".join(map(cell, cells)) + " |")
+        lines += ["", "| Judge | unsupported, caught | unsupported, missed | correct, wrongly flagged | correct, accepted |",
+                  "|---|---|---|---|---|"]
+        lines += [f"| {r['judge']} | " + " | ".join(str(n) for n in r["quality"]["confusion"].values()) + " |" for r in rated]
     return "\n".join(lines) + "\n"
