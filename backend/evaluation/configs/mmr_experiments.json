@@ -1,0 +1,13 @@
+{
+  "description": "MMR balances for tuning on the dev split. 1.0 would keep the order of the reranker.",
+  "systems": {
+    "dense_rerank": {"sources": [{"type": "dense"}], "rerank_depth": 20},
+    "dense_rerank_mmr_0.9": {"sources": [{"type": "dense"}], "rerank_depth": 20, "mmr": {"lambda": 0.9, "depth": 20}},
+    "dense_rerank_mmr_0.8": {"sources": [{"type": "dense"}], "rerank_depth": 20, "mmr": {"lambda": 0.8, "depth": 20}},
+    "dense_rerank_mmr_0.7": {"sources": [{"type": "dense"}], "rerank_depth": 20, "mmr": {"lambda": 0.7, "depth": 20}},
+    "dense_rerank_mmr_0.6": {"sources": [{"type": "dense"}], "rerank_depth": 20, "mmr": {"lambda": 0.6, "depth": 20}},
+    "dense_rerank_mmr_0.5": {"sources": [{"type": "dense"}], "rerank_depth": 20, "mmr": {"lambda": 0.5, "depth": 20}},
+    "dense_rerank_mmr_0.4": {"sources": [{"type": "dense"}], "rerank_depth": 20, "mmr": {"lambda": 0.4, "depth": 20}},
+    "dense_rerank_mmr_0.3": {"sources": [{"type": "dense"}], "rerank_depth": 20, "mmr": {"lambda": 0.3, "depth": 20}}
+  }
+}

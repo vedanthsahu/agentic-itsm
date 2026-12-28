@@ -1,0 +1,12 @@
+{
+  "description": "Comparison on the demo data, without any server. app_documents runs the app's own document search with a stand-in for Milvus. The MMR balance was chosen on the dev split.",
+  "systems": {
+    "dense_rerank": {"sources": [{"type": "dense"}], "rerank_depth": 20},
+    "app_documents": {"sources": [{"type": "app_documents"}]},
+    "bm25": {"sources": [{"type": "bm25"}]},
+    "dense": {"sources": [{"type": "dense"}]},
+    "hybrid_weighted": {"sources": [{"type": "bm25"}, {"type": "dense"}], "fusion": {"method": "weighted", "weights": [0.3, 0.7]}},
+    "hybrid_weighted_rerank": {"sources": [{"type": "bm25"}, {"type": "dense"}], "fusion": {"method": "weighted", "weights": [0.3, 0.7]}, "rerank_depth": 20},
+    "dense_rerank_mmr": {"sources": [{"type": "dense"}], "rerank_depth": 20, "mmr": {"lambda": 0.7, "depth": 20}}
+  }
+}

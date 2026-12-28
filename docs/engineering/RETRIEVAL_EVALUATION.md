@@ -96,9 +96,56 @@ Boost 2 was the only variant at least as good as the current query in all four c
 
 30/70 was chosen because it was the only mix significantly better than dense only on both datasets.
 
+## Demo data: MMR and faithfulness
+
+Measured on 2026-12-27 with the made-up dataset in `backend/evaluation/golden/demo` (100 test questions, 540 documents).
+**The data is synthetic.** It shows that the tools work and how the options relate, not how good the app is.
+
+| System | NDCG@10 | Precision@3 | Recall@3 | Aspect recall@3 |
+|---|---|---|---|---|
+| Dense + reranker (**current, documents**) | 0.8374 | 0.8967 | 0.5042 | 0.5583 |
+| BM25 | 0.6613 | 0.6533 | 0.3917 | 0.3000 |
+| Dense only | 0.8151 | 0.8467 | 0.4617 | 0.6333 |
+| Hybrid, weighted 30/70 | 0.8411 | 0.9067 | 0.4983 | 0.6250 |
+| Dense + reranker + MMR 0.7 | 0.8183 | 0.8800 | 0.4933 | 0.6417 |
+
+- Recall@3 cannot exceed 0.55 here, because every question has 4 or 12 relevant documents.
+- **MMR is a trade-off.** It covers more of the possible causes (+0.083, 95% interval +0.042 to +0.133) but loses a little
+  Recall@3 (-0.011) and NDCG@10 (-0.019). Try it on real questions before adding it to the app.
+- **The reranker** puts more relevant documents in the first 3 (Recall@3 +0.043 over dense only). Its gain in NDCG@10 (+0.022)
+  could be chance, and it takes about 0.32 s per question on the test computer.
+- Hybrid search without a reranker was not measurably different from the current search, and much faster.
+- The app's own document search, run with a stand-in for Milvus, had the same Precision@3 and Recall@3 as the evaluator's
+  copy of it.
+- A first run on 2026-12-26 had 50 test questions, which are part of these 100. There, MMR's gain could still be chance and the
+  reranker's gain in NDCG@10 could not. The settings were not changed in between.
+
+How well the faithfulness judges find unsupported statements (180 answers, 420 labelled statements):
+
+| Judge | Found, of all unsupported | Right, when it reports one | Right on contradictions |
+|---|---|---|---|
+| Word matching | 70% | 83% | 40% |
+| Local model (NLI) | 99% | 72% | 98% |
+
+Use the local model. It is strict: about 1 in 6 correct statements is reported as unsupported, so its scores are too low
+rather than too high. The answers were written for this test. Answers of the app itself have not been scored.
+
+### Does the needed information reach the AI?
+
+The app's own search and context code, run on the same 100 questions without the LLM steps:
+
+| Questions | Needed facts found in the context |
+|---|---|
+| About one cause (60) | 98% |
+| About a problem with three possible causes (40) | 56% of the three solutions |
+
+For a broad question the AI usually sees one or two of the three possible solutions, because only 3 documents are passed on
+and several often describe the same cause. An answer can then sound complete without being so.
+
 ## Limits
 
 - Public forum posts and scientific abstracts differ from incidents and company documents.
+- Except in the demo data section, only the public datasets were used.
 - The LLM steps were not included: question rewriting, keyword extraction, the incident filter and the final answer.
 - Dense search was exact. Milvus uses an approximate index, so its results may differ slightly.
 - Access filters, chunking, Confluence and CloudWatch search were not evaluated.
