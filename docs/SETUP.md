@@ -1,6 +1,6 @@
 # Setup
 
-Last updated: 2026-12-25.
+Last updated: 2026-12-28.
 
 On 2026-12-25 both APIs were started on Windows with real MongoDB and Elasticsearch and fake OpenAI and ServiceNow servers.
 The Compose file for the databases has not been run, because Docker is not installed there.
@@ -46,21 +46,31 @@ With Docker: fill in `.env`, then `docker compose up --build`.
 
 From `frontend/`:
 
-1. Copy `server/.env.example` to `server/.env` and fill it in. `JWT_SECRET` must be a random value of at least 32
-   characters: the server refuses to start otherwise, and the message shows how to create one. The only database the server needs is MongoDB.
-2. `npm run install:server`, then `npm run start:server` (port 3000)
-3. First time only, from `server/`: `node scripts/create-first-user.mjs "Company" you@example.com First Last`.
+1. `npm run install:server`
+2. Copy `server/.env.example` to `server/.env` and fill it in. `npm run --silent create-secrets`, run from `server/`, prints
+   `JWT_SECRET` and `LOGIN_PRIVATE_KEY`. The server refuses to start without them. The only database it needs is MongoDB.
+3. `npm run start:server` (port 3000)
+4. First time only, from `server/`: `node scripts/create-first-user.mjs "Company" you@example.com First Last`.
    It creates the tenant, the roles and an admin, and prints the password once.
-4. `npm run install:client`, then `npm run start:client:local` (port 4200)
+5. `npm run install:client`, then `npm run start:client:local`. Open `http://localhost:4200`, not `127.0.0.1`: logins only work from
+   the address in `APP_URL`.
 
-The addresses for other environments are placeholders (`example.com`). Set your own in `client/src/environments/`, and allow
-your web address in `backend/main.py` and `server/src/main.ts`.
+**Everyone who already has a `server/.env`** must add `LOGIN_PRIVATE_KEY` and log in once more. `EXPIRES_IN`, `SSO_SERVER_URL` and
+`SSO_REDIRECT_URL` are no longer used. Single sign-on is switched off until it is rebuilt with OpenID Connect.
+
+### On a server
+
+- The web client and the admin API must share one address. Let a reverse proxy send `/api` to the admin API and everything
+  else to the web client. `client/proxy.conf.json` does this during development.
+- Set `APP_URL` to that address. It must use `https`.
+- Set `TRUST_PROXY` to the number of proxies. Otherwise all visitors share one login limit.
+- The address of the AI API in `client/src/environments/` is a placeholder (`example.com`). Set your own, and allow your web
+  address in `backend/main.py`.
 
 ## Before production
 
-- Add authentication to the AI API, and guards to the Admin API.
-- Fix the missing access filters and the sign-on check.
-- If the admin API runs behind a proxy or load balancer, set `TRUST_PROXY`. Otherwise all visitors share one login limit.
+- Wait for stage 1 of the [roadmap](ROADMAP.md): access control is not finished.
+- Follow "On a server" above.
 - Keep secrets in a secrets manager. Allow only the exact frontend addresses in the CORS list in `main.py`.
 - Point the monitoring to `/health/ready`.
 - Define backups, retention and restore steps for MongoDB, Milvus, Elasticsearch and Neo4j.

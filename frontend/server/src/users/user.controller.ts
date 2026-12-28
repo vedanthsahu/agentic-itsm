@@ -27,15 +27,8 @@ export class UsersController {
   @Permissions('tenant_admin')
   @Get('id')
   async getMe(@Req() req) {
-    const user = await this.usersService.findById(req.user.sub);
-    return {
-      user_email: user.user_email,
-      first_name: user.first_name,
-      last_name: user.last_name,
-      roles: user.roles,
-      tenant_id: user.tenant_id,
-      preferences: user.preferences,
-    };
+    const { user_email, first_name, last_name, roles, tenant_id, preferences } = req.user;
+    return { user_email, first_name, last_name, roles, tenant_id, preferences };
   }
 
   // Admin: Create new user

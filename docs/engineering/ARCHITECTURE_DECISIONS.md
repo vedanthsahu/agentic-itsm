@@ -63,3 +63,18 @@ A second message with the same fingerprint within 24 hours is skipped. If ticket
 - **Cost of the limits:** somebody can lock another person's login for 15 minutes by guessing. A password reset lifts it.
 - **Reset codes** have 8 digits, work once, for 10 minutes and 5 tries, and are stored as a keyed hash.
 - **Answers** to a failed login or a forgotten password do not show whether the account exists.
+
+## AD-12: Sessions and login cookies (2026-12-28, accepted)
+
+- **Two tokens:** one proves the login for 15 minutes; the other renews it. A session ends after 7 days at most.
+- **Renewal tokens work once.** If an old one appears again, it was copied, so the session ends. For 10 seconds an old token is still
+  tolerated, because two browser tabs can renew at the same moment.
+- **Signature:** ES256, so that another service can check a login with the public key without being able to create one.
+- **Cookies:** scripts cannot read them (`HttpOnly`). Browser storage holds nothing about the login. On `https` they are also `Secure` and
+  use the `__Host-` prefix.
+- **One address:** the web client reaches the admin API at `/api` through a proxy. Changes are only accepted from `APP_URL`.
+- **Checked at every request:** the session, the person and the roles are read from MongoDB. Logging out, disabling a person or changing
+  a role works at once. The cost is three small queries per request.
+- **A password reset ends all sessions.** Each session remembers a number stored with the user, and the reset raises that number in the
+  same write as the new password. No session can survive because a second write failed.
+- **Single sign-on is off** until it is rebuilt with OpenID Connect.

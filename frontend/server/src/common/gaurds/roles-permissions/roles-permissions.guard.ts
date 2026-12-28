@@ -24,7 +24,7 @@ export class RolesPermissionsGuard implements CanActivate {
     );
 
     const request = context.switchToHttp().getRequest();
-    const user = request.user; // JWT payload
+    const user = request.user; // set by AuthGuard
 
     if (!user) throw new ForbiddenException('User not authenticated');
 

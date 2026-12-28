@@ -69,8 +69,7 @@ export class MortgageComponent {
   ) { }
 
   ngOnInit(): void {
-    const userData = JSON.parse(localStorage.getItem('user') || '{}');
-    this.user = userData;
+    this.user = this.authService.getUser() ?? {};
   }
   private scrollToBottom(): void {
     if (this.chatContainer) {

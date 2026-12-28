@@ -56,8 +56,8 @@ describeWithMongo('login security with MongoDB', () => {
     codes = [];
     log = jest.spyOn(console, 'log').mockImplementation((text) => void codes.push(/\d{8}/.exec(text)[0]));
     auth = new AuthService(
-      users, {} as any, { create: async () => ({ _id: 's1' }) } as any,
-      { findOneByIdAndTenant: async () => ({ permissions: [] }) } as any, { get: () => undefined } as any, {} as any, limits,
+      users, {} as any, { start: async () => ({ session: {}, token: '' }) } as any,
+      { describe: async () => ({}) } as any, { create: () => '' } as any, {} as any, limits,
     );
   });
 

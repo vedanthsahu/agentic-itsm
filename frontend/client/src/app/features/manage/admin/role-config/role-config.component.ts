@@ -9,6 +9,7 @@ import { PermissionService } from '../../../../core/services/permission.service'
 import { RoleConfigurationService } from '../../../../core/services/role-configuration.service';
 import { ToastService } from '../../../../shared/services/toast.service';
 import { ConfirmationService } from 'primeng/api';
+import { AuthService } from '../../../../core/services/auth.service';
 
 @Component({
   selector: 'app-role-config',
@@ -32,12 +33,12 @@ export class RoleConfigComponent implements OnInit {
     private permissionService: PermissionService,
     private roleService: RoleConfigurationService,
     private toastService: ToastService,
-    private confirmationService: ConfirmationService
+    private confirmationService: ConfirmationService,
+    private authService: AuthService
   ) {}
 
   ngOnInit(): void {
-    const userData = JSON.parse(localStorage.getItem('user') || '{}');
-    this.user = userData;
+    this.user = this.authService.getUser() ?? {};
     this.loadPermissions();
     this.getAllRoles();
   }

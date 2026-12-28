@@ -8,8 +8,8 @@ import { checkSettings } from './common/config/settings';
 import { MongoModule } from './database/mongo.module';
 import { UsersModule } from './users/user.module';
 import { AuthModule } from './auth/auth.module';
+import { LoginCheckModule } from './auth/login-check.module';
 import { TenantModule } from './tenants/tenant.module';
-import { SessionModule } from './sessions/session.module';
 import { CategoriesModule } from './categories/categories.module';
 import { ModelsModule } from './models/models.module';
 import { RoleModule } from './role/role.module';
@@ -23,9 +23,9 @@ import { PermissionsModule } from './permissions/permissions.module';
     }),
     MongoModule,
     UsersModule,
+    LoginCheckModule,
     AuthModule,
     TenantModule,
-    SessionModule,
     CategoriesModule,
     ModelsModule,
     RoleModule,

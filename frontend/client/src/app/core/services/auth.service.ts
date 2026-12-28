@@ -1,127 +1,93 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, signal } from '@angular/core';
+import { Injectable } from '@angular/core';
 import { Router } from '@angular/router';
-import { BehaviorSubject, catchError, filter, Observable, take, tap, throwError } from 'rxjs';
+import { BehaviorSubject, catchError, finalize, firstValueFrom, map, Observable, of, shareReplay, tap, throwError, timeout } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { LoginResponse, User } from '../models/loginResponse.interface';
 
+/**
+ * Knows who is logged in. The login itself is in cookies that scripts cannot read, so the server is asked who it is.
+ * Nothing is kept in browser storage.
+ */
 @Injectable({
   providedIn: 'root',
 })
 export class AuthService {
-  userLoggedIn = new BehaviorSubject<boolean>(false);
-  private user = signal<any>(null);
-  private baseUrl= `${environment.nodeApiUrl}`;
-  private loadingSubject = new BehaviorSubject<boolean>(false);
-
-  public loading$ = this.loadingSubject.asObservable();
+  private baseUrl = `${environment.nodeApiUrl}/auth`;
   private currentUserSubject = new BehaviorSubject<User | null>(null);
-  public currentUser$ = this.currentUserSubject.asObservable()
+  private refreshing$?: Observable<boolean>;
+  public currentUser$ = this.currentUserSubject.asObservable();
+  public loggedIn$ = this.currentUser$.pipe(map((user) => !!user));
 
   constructor(private http: HttpClient, private readonly router: Router) {}
 
-  loadUserData() {
-    const storedUser = localStorage.getItem('user');
-    if (storedUser) {
-      try {
-        const user: User = JSON.parse(storedUser);
-        this.currentUserSubject.next(user);
-      } catch (e) {
-        console.error('Invalid user JSON in localStorage');
-      }
-    }
+  /** Runs before the first page opens. Without an answer the visitor sees the login page. */
+  async restore(): Promise<void> {
+    // Earlier versions stored these
+    for (const key of ['access_token', 'user', 'permissions']) localStorage.removeItem(key);
+    const request = this.http.get<{ user: User }>(`${this.baseUrl}/me`).pipe(timeout(10_000), catchError(() => of(null)));
+    this.currentUserSubject.next((await firstValueFrom(request))?.user ?? null);
   }
-
 
   isAuthenticated(): boolean {
-    const accessToken = localStorage.getItem('access_token');
-    if (accessToken) {
-      return true;
-    } else {
-      return false;
-    }
+    return !!this.currentUserSubject.value;
   }
 
-  setUser(userData:any){
-    this.user.set(userData);
+  getUser(): User | null {
+    return this.currentUserSubject.value;
   }
 
-  getUser(){
-    if(!this.user()){
-      let userData =  JSON.parse(localStorage.getItem('user') as any);
-      this.user.set(userData);
-      return this.user()
-    }
-     return this.user()
+  /** Shows a changed profile without asking the server again. */
+  changeUser(changes: Partial<User>) {
+    const user = this.getUser();
+    if (user) this.currentUserSubject.next({ ...user, ...changes });
   }
 
-  login(data: any) {
-    return this.http.post<LoginResponse>(`${this.baseUrl}/auth/login`, data).pipe(
-      filter((res) => !!res.access_token ),
-      tap((res) => {
-        this.currentUserSubject.next(res.user)
-      })
-    )
+  login(data: { loginId: string; password: string }) {
+    return this.http
+      .post<LoginResponse>(`${this.baseUrl}/login`, data)
+      .pipe(tap(({ user }) => this.currentUserSubject.next(user)));
+  }
+
+  /**
+   * Continues the session after the short-lived login has expired. Requests that fail together share one attempt.
+   * Answers false when the session is over, and fails when the server could not be asked.
+   */
+  refresh(): Observable<boolean> {
+    this.refreshing$ ??= this.http.post<{ user: User }>(`${this.baseUrl}/refresh`, {}).pipe(
+      tap(({ user }) => this.currentUserSubject.next(user)),
+      map(() => true),
+      catchError((error) => (error.status === 401 ? of(false) : throwError(() => error))),
+      finalize(() => (this.refreshing$ = undefined)),
+      shareReplay(1),
+    );
+    return this.refreshing$;
   }
 
   register(data: any): Observable<any> {
-    return this.http.post<any>(`${this.baseUrl}/auth/register`, data);
+    return this.http.post<any>(`${this.baseUrl}/register`, data);
   }
 
   forgotPassword(data: any): Observable<any> {
-    return this.http.post<any>(`${this.baseUrl}/auth/forgot-password`, data);
+    return this.http.post<any>(`${this.baseUrl}/forgot-password`, data);
   }
 
   resetPassword(data: any): Observable<any> {
-    return this.http.post<any>(`${this.baseUrl}/auth/reset-password`, { ...data, otp: String(data.otp) });
+    return this.http.post<any>(`${this.baseUrl}/reset-password`, { ...data, otp: String(data.otp) });
   }
 
+  /** Only the server can end the login. If it cannot be reached, the person is still logged in and must know that. */
   logout(): void {
-    this.userLoggedIn.next(false);
-    localStorage.clear();
-    this.router.navigate(['/auth/login']);
-  }
-
-  setLoading(loading: boolean) {
-    this.loadingSubject.next(loading);
-  }
-
-  getLoading() {
-    this.loading$.subscribe((res) => {
-      return res;
+    this.http.post(`${this.baseUrl}/logout`, {}).subscribe({
+      next: () => this.sessionEnded(),
+      error: () => alert('You are still logged in, because the server did not answer. Please try again.'),
     });
   }
 
-  // Session storage methods
-  setSessionItem(key: string, value: any): void {
-    sessionStorage.setItem(key, JSON.stringify(value));
-  }
-
-  ssoLogin() {
-    return this.http.get<{ssoRedirectUrl: string}>(`${this.baseUrl}/auth/sso-login`).pipe(
-      filter((res) => !!res?.ssoRedirectUrl),
-      tap((res) => {
-        window.location.href = res.ssoRedirectUrl
-      })
-    )
-  }
-
-  ssoSuccess(token: string) {
-    return this.http.post<LoginResponse>(`${this.baseUrl}/auth/sso-success`, {token}).pipe(
-      filter((res) => !!res.access_token ),
-      tap((res) => {
-        this.currentUserSubject.next(res.user)
-        this.setUser(res)
-        localStorage.setItem('user', JSON.stringify(res.user));
-        localStorage.setItem('permissions', JSON.stringify(res.user.permissions));
-        localStorage.setItem('access_token',res.access_token);
-        this.userLoggedIn.next(true)
-        this.router.navigate(['/dashboard']);
-      }),
-      catchError((err) => {
-        alert(err.error.message);
-        return throwError(() => err);
-      })
-    )
+  /** Goes to the login page, unless nobody was logged in. */
+  sessionEnded() {
+    if (!this.isAuthenticated()) return;
+    this.currentUserSubject.next(null);
+    this.router.navigate(['/auth/login']);
   }
 }

@@ -127,10 +127,9 @@ POSTGRES_PASSWORD=your_password
 MONGODB_URI=mongodb://localhost:27017/agentic-itsm
 MONGODB_DB=agentic-itsm
 
-# JWT Configuration
-# Random, at least 32 characters. See .env.example
+# Login: create both with "npm run --silent create-secrets". See .env.example
 JWT_SECRET=
-JWT_EXPIRES_IN=24h
+LOGIN_PRIVATE_KEY=
 
 # AI Service Configuration
 OPENAI_API_KEY=your-openai-api-key
@@ -150,8 +149,7 @@ See the main [README.md](../README.md) for database setup instructions.
 
 ### Core API Features
 
-- **User Authentication**: JWT-based authentication system
-- **Session Management**: Chat session creation and management
+- **User Authentication**: Login with cookies and sessions that can be ended at any time
 - **Prompt Processing**: Handle text, voice, and image inputs
 - **AI Integration**: Connect to various AI services
 - **Real-time Streaming**: WebSocket support for live responses
@@ -221,14 +219,10 @@ CMD ["node", "dist/main"]
 
 - `POST /auth/login` - User login
 - `POST /auth/register` - User registration
-- `POST /auth/refresh` - Refresh JWT token
-
-### Sessions
-
-- `GET /sessions` - Get user sessions
-- `POST /sessions` - Create new session
-- `GET /sessions/:id` - Get session details
-- `DELETE /sessions/:id` - Delete session
+- `POST /auth/refresh` - Continue the session
+- `POST /auth/logout` - End the session
+- `GET /auth/me` - The logged-in person
+- `POST /auth/forgot-password`, `POST /auth/reset-password` - Reset a password with a code sent by e-mail
 
 ### Chat
 

@@ -10,6 +10,7 @@ import { TableComponent } from '../../../../shared/components/table/table.compon
 import { UsersService } from '../../../../core/services/users.service';
 import { TenantService } from '../../../../core/services/tenant.service';
 import { RoleConfigurationService } from '../../../../core/services/role-configuration.service';
+import { AuthService } from '../../../../core/services/auth.service';
 
 @Component({
   selector: 'app-users',
@@ -33,12 +34,12 @@ export class UsersComponent {
     private confirmationService: ConfirmationService,
     private usersService: UsersService,
     private tenantService: TenantService,
-    private roleService: RoleConfigurationService
+    private roleService: RoleConfigurationService,
+    private authService: AuthService
   ) {}
 
   ngOnInit(): void {
-    const userData = JSON.parse(localStorage.getItem('user') || '{}');
-    this.user = userData;
+    this.user = this.authService.getUser() ?? {};
     this.getAllUserDetails();
     this.loadRoles();
     this.loadTenants();

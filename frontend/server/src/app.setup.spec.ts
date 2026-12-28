@@ -6,6 +6,7 @@ import * as request from 'supertest';
 import { configureApp, configureProxy } from './app.setup';
 import { AuthController } from './auth/auth.controller';
 import { AuthService } from './auth/auth.service';
+import { LoginCheckService } from './auth/login-check.service';
 import { CategoriesController } from './categories/categories.controller';
 import { CategoriesService } from './categories/categories.service';
 import { PermissionsController } from './permissions/permissions.controller';
@@ -37,10 +38,17 @@ const stored = () =>
     reset_code_tries: 1,
   } as any);
 
+const newLogin = () => ({
+  accessToken: 'ACCESS',
+  refreshToken: 'REFRESH',
+  expiresAt: new Date(Date.now() + 60_000),
+  user: { user_email: 'ann@example.com' },
+});
+
 describe('the API as a whole', () => {
   let app: INestApplication;
   let http: ReturnType<typeof request>;
-  const auth = { login: jest.fn(), registerUser: jest.fn(), resetPassword: jest.fn(), ssoSuccess: jest.fn() };
+  const auth = { login: jest.fn(), registerUser: jest.fn(), resetPassword: jest.fn(), renew: jest.fn(), logout: jest.fn() };
   const roles = { create: jest.fn(), update: jest.fn(), findOneByIdAndTenant: jest.fn() };
   const permissions = { createPermission: jest.fn(), updatePermissionById: jest.fn() };
   const categories = { addCategory: jest.fn(), editCategory: jest.fn() };
@@ -57,6 +65,7 @@ describe('the API as a whole', () => {
         UsersService,
         { provide: getModelToken(User.name), useValue: UserModel },
         { provide: AuthService, useValue: auth },
+        { provide: LoginCheckService, useValue: { check: async () => null } },
         { provide: RoleService, useValue: roles },
         { provide: PermissionsService, useValue: permissions },
         { provide: CategoriesService, useValue: categories },
@@ -73,6 +82,7 @@ describe('the API as a whole', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    auth.login.mockResolvedValue(newLogin());
     jest.spyOn(UserModel, 'find').mockReturnValue({ exec: async () => [stored()] } as any);
     jest.spyOn(UserModel, 'findOne').mockReturnValue({ exec: async () => stored() } as any);
     jest.spyOn(UserModel.prototype, 'save').mockImplementation(async function () { return this; });
@@ -112,7 +122,6 @@ describe('the API as a whole', () => {
       ['login name', '/api/auth/login', { loginId: query, password: 'x' }],
       ['login password', '/api/auth/login', { loginId: 'ann', password: query }],
       ['reset code', '/api/auth/reset-password', { user_email: 'ann@example.com', otp: query, password: 'secret1' }],
-      ['single sign-on token', '/api/auth/sso-success', { token: query }],
       ['role name', '/api/role', { role_name: query, tenant_id: 't1' }],
       ['role permissions', '/api/role', { role_name: 'r', tenant_id: 't1', permissions: [query] }],
       ['permission name', '/api/permissions', { permission_name: query, tenant_id: 't1' }],
@@ -181,6 +190,65 @@ describe('the API as a whole', () => {
     delete process.env.TRUST_PROXY;
     configureProxy(app);
     expect(auth.login.mock.calls[1][1]).toBe('203.0.113.7');
+  });
+
+  describe('login cookies', () => {
+    const login = () => http.post('/api/auth/login').send({ loginId: 'ann', password: 'x' });
+    const cookies = (response: request.Response) => response.headers['set-cookie'] as unknown as string[];
+    afterEach(() => delete process.env.APP_URL);
+
+    it('cannot be read by scripts, and the answer does not contain them', async () => {
+      const response = await login();
+      expect(response.text).not.toMatch(/ACCESS|REFRESH/);
+      expect(response.headers['cache-control']).toBe('no-store');
+      const [access, refresh] = cookies(response);
+      expect(access).toMatch(/^itsm_access=ACCESS; Max-Age=900; .*HttpOnly; SameSite=Lax$/);
+      expect(refresh).toMatch(/^itsm_refresh=REFRESH; .*HttpOnly; SameSite=Lax$/);
+    });
+
+    it('are limited to encrypted connections and one address outside localhost', async () => {
+      process.env.APP_URL = 'https://app.example.com';
+      for (const cookie of cookies(await login())) {
+        expect(cookie).toMatch(/^__Host-itsm_/);
+        expect(cookie).toContain('Secure');
+        expect(cookie).toContain('Path=/;');
+        expect(cookie).not.toContain('Domain');
+      }
+    });
+
+    it('are removed when the session cannot be continued, and at logout', async () => {
+      auth.renew.mockResolvedValue(null);
+      for (const response of [await http.post('/api/auth/refresh').expect(401), await http.post('/api/auth/logout').expect(200)]) {
+        expect(cookies(response).join()).toMatch(/itsm_access=;.*1970.*itsm_refresh=;.*1970/);
+      }
+    });
+
+    it('stay when the database is down, so that nobody is logged out by a short failure', async () => {
+      auth.renew.mockRejectedValue(new Error('down'));
+      expect(cookies(await http.post('/api/auth/refresh').expect(500))).toBeUndefined();
+    });
+  });
+
+  describe('changes', () => {
+    const send = (headers: Record<string, string>) => http.post('/api/auth/logout').set(headers);
+    const cookie = 'other=1; itsm_refresh=REFRESH';
+
+    it('are accepted from the address of the app, and from programs without a login cookie', async () => {
+      await send({ Origin: 'http://localhost:4200', Cookie: cookie }).expect(200);
+      expect(auth.logout).toHaveBeenCalledWith({ access: undefined, refresh: 'REFRESH' });
+      await send({}).expect(200);
+    });
+
+    it.each([
+      ['another website', { Origin: 'https://evil.example', Cookie: cookie }],
+      ['another website without a cookie', { Origin: 'https://evil.example' }],
+      ['another port', { Origin: 'http://localhost:4201', Cookie: cookie }],
+      ['a hidden sender', { Origin: 'null', Cookie: cookie }],
+      ['a login cookie without a sender', { Cookie: cookie }],
+    ])('are refused from %s', async (_name, headers) => {
+      await send(headers as any).expect(403);
+      expect(auth.logout).not.toHaveBeenCalled();
+    });
   });
 
   it('answers an unexpected error with a reference that is in the log, not with the details', async () => {

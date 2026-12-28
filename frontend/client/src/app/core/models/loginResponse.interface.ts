@@ -19,6 +19,5 @@ export interface User {
 
 export interface LoginResponse {
   message: string;
-  access_token: string;
   user: User;
 }

@@ -43,6 +43,10 @@ export class User extends Document {
   tenant_id: string;
 
 
+  /** Raised by a password reset. Sessions remember the number they started with and end when it changes. */
+  @Prop({ default: 0 })
+  session_version: number;
+
   @Prop({ required: false })
   reset_code_hash?: string;
 
@@ -58,7 +62,7 @@ export const UserSchema = SchemaFactory.createForClass(User);
 
 // Never leave the server. The second row is no longer stored, but older records still have it.
 const PRIVATE_FIELDS = [
-  'password_hash', 'reset_code_hash', 'reset_code_expires_at', 'reset_code_tries',
+  'password_hash', 'reset_code_hash', 'reset_code_expires_at', 'reset_code_tries', 'session_version',
   'access_token', 'reset_password_otp', 'otp_expires_at',
 ];
 UserSchema.set('toJSON', {

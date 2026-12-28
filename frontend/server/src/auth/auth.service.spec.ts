@@ -15,9 +15,9 @@ describe('AuthService', () => {
     new AuthService(
       users as any,
       {} as any,
-      { create: async () => ({ _id: 's1' }) } as any,
-      { findOneByIdAndTenant: async () => ({ permissions: ['public'] }) } as any,
-      { get: () => undefined } as any,
+      { start: async () => ({ session: { _id: 's1', user_id: 'u1' }, token: 'refresh' }) } as any,
+      { describe: async () => ({ user_email: 'a@example.com' }) } as any,
+      { create: () => 'access' } as any,
       mail as any,
       limits as any,
     );

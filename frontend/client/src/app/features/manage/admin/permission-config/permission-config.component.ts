@@ -8,6 +8,7 @@ import { DialogFormField } from '../../../../shared/components/dialog/dialog.int
 import { PermissionService } from '../../../../core/services/permission.service';
 import { ToastService } from '../../../../shared/services/toast.service';
 import { ConfirmationService } from 'primeng/api';
+import { AuthService } from '../../../../core/services/auth.service';
 
 @Component({
   selector: 'app-permission-config',
@@ -29,13 +30,13 @@ export class PermissionConfigComponent implements OnInit {
     private dialogService: DialogService,
     private confirmationService: ConfirmationService,
     private toastService: ToastService,
-    private permissionService: PermissionService
+    private permissionService: PermissionService,
+    private authService: AuthService
   ) {}
 
   ngOnInit(): void {
     this.getAllPermissions();
-    const userData = localStorage.getItem('user');
-    this.user = userData ? JSON.parse(userData) : null;
+    this.user = this.authService.getUser();
   }
 
   getAllPermissions() {
