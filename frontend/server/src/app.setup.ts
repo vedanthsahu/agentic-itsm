@@ -1,9 +1,11 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { ErrorFilter } from './common/filters/error.filter';
+import { checkOrigin } from './middleware/origin.middleware';
 
 /** What every request goes through. Shared by main.ts and the tests. */
 export function configureApp(app: INestApplication) {
   configureProxy(app);
+  app.use(checkOrigin);
   app.setGlobalPrefix('api');
   // Unknown fields are refused, so nobody can set a field that a form does not offer
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }));

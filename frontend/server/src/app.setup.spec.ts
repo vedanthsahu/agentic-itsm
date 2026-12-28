@@ -229,6 +229,28 @@ describe('the API as a whole', () => {
     });
   });
 
+  describe('changes', () => {
+    const send = (headers: Record<string, string>) => http.post('/api/auth/logout').set(headers);
+    const cookie = 'other=1; itsm_refresh=REFRESH';
+
+    it('are accepted from the address of the app, and from programs without a login cookie', async () => {
+      await send({ Origin: 'http://localhost:4200', Cookie: cookie }).expect(200);
+      expect(auth.logout).toHaveBeenCalledWith({ access: undefined, refresh: 'REFRESH' });
+      await send({}).expect(200);
+    });
+
+    it.each([
+      ['another website', { Origin: 'https://evil.example', Cookie: cookie }],
+      ['another website without a cookie', { Origin: 'https://evil.example' }],
+      ['another port', { Origin: 'http://localhost:4201', Cookie: cookie }],
+      ['a hidden sender', { Origin: 'null', Cookie: cookie }],
+      ['a login cookie without a sender', { Cookie: cookie }],
+    ])('are refused from %s', async (_name, headers) => {
+      await send(headers as any).expect(403);
+      expect(auth.logout).not.toHaveBeenCalled();
+    });
+  });
+
   it('answers an unexpected error with a reference that is in the log, not with the details', async () => {
     auth.login.mockRejectedValue(new Error('connect ECONNREFUSED db.internal:27017'));
     const { body } = await http.post('/api/auth/login').send({ loginId: 'ann', password: 'x' }).expect(500);

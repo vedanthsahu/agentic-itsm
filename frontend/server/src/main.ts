@@ -5,21 +5,7 @@ import { configureApp } from './app.setup';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
-  const allowedOrigins = [
-    'http://localhost:4200',
-    'https://uat.example.com',
-    'https://dev.example.com',
-    'https://app.example.com',
-  ];
-
-  // ⭐ Correct CORS setup
-  app.enableCors({
-    origin: allowedOrigins,
-    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
-    allowedHeaders: ['Content-Type', 'Authorization'],
-    credentials: true
-  });
-
+  // No CORS: the web client and this API share one address, through a proxy
   configureApp(app);
 
   await app.listen(process.env.PORT ?? 3000);
