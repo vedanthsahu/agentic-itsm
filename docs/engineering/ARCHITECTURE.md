@@ -8,8 +8,8 @@ Paths are relative to the repository root.
 | Component | Location | Role |
 |---|---|---|
 | AI API | `backend/` | FastAPI, Python 3.12: retrieval, answers, uploads, voice, ServiceNow, CloudWatch |
-| Admin API | `frontend/server/` | NestJS 10: login, SSO, users, tenants, roles, permissions, categories |
-| Web client | `frontend/client/` | Angular 18 and PrimeNG; calls both APIs directly |
+| Admin API | `frontend/server/` | NestJS 10: login, sessions, users, tenants, roles, permissions, categories |
+| Web client | `frontend/client/` | Angular 18 and PrimeNG. Calls the AI API directly and the admin API through a proxy at `/api` (AD-12) |
 | Prototypes | `experiments/` | Not used by the product |
 
 External services: MongoDB, Milvus, Elasticsearch, Neo4j, ServiceNow, Confluence, AWS (CloudWatch Logs,
@@ -122,7 +122,8 @@ an incident, and the API creates it in ServiceNow without human review. It also 
 | MongoDB | `docs_embeddings` | Legacy. Nothing writes it any more, but it is still loaded into Milvus. |
 | MongoDB | `incident_log_claims` | Log messages that already have a ticket, to avoid duplicates (AD-10) |
 | MongoDB | `login_attempts` | Counters for login and password reset limits, removed automatically (AD-11) |
-| MongoDB | `category`, `models`, plus permissions, sessions and tenants | Admin API schemas |
+| MongoDB | `sessions` | One document per login, with hashes of its tokens. Removed automatically after 7 days (AD-12) |
+| MongoDB | `category`, `models`, plus permissions and tenants | Admin API schemas |
 | Milvus | `itsm_documents` | `id`, 384-dimension `vector` (L2), and dynamic fields: `text`, `filename`, `file_id`, `chunk_index`, `tenant_id`, `category`, `mongo_id`, `page_number`, `linked_page_ids`, `covered_pages` |
 | Elasticsearch | `snow_incidents` | Incident JSON with automatic mapping. ID = incident number. |
 | Neo4j | GraphRAG output | `__Entity__`, `__Chunk__`, `__Community__` and their relationships |
