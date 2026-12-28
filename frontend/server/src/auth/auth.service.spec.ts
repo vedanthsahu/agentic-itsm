@@ -17,7 +17,6 @@ describe('AuthService', () => {
       {} as any,
       { create: async () => ({ _id: 's1' }) } as any,
       { findOneByIdAndTenant: async () => ({ permissions: ['public'] }) } as any,
-      { get: () => undefined } as any,
       mail as any,
       limits as any,
     );

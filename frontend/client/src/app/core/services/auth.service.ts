@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { BehaviorSubject, catchError, filter, Observable, take, tap, throwError } from 'rxjs';
+import { BehaviorSubject, filter, Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { LoginResponse, User } from '../models/loginResponse.interface';
 
@@ -95,33 +95,5 @@ export class AuthService {
   // Session storage methods
   setSessionItem(key: string, value: any): void {
     sessionStorage.setItem(key, JSON.stringify(value));
-  }
-
-  ssoLogin() {
-    return this.http.get<{ssoRedirectUrl: string}>(`${this.baseUrl}/auth/sso-login`).pipe(
-      filter((res) => !!res?.ssoRedirectUrl),
-      tap((res) => {
-        window.location.href = res.ssoRedirectUrl
-      })
-    )
-  }
-
-  ssoSuccess(token: string) {
-    return this.http.post<LoginResponse>(`${this.baseUrl}/auth/sso-success`, {token}).pipe(
-      filter((res) => !!res.access_token ),
-      tap((res) => {
-        this.currentUserSubject.next(res.user)
-        this.setUser(res)
-        localStorage.setItem('user', JSON.stringify(res.user));
-        localStorage.setItem('permissions', JSON.stringify(res.user.permissions));
-        localStorage.setItem('access_token',res.access_token);
-        this.userLoggedIn.next(true)
-        this.router.navigate(['/dashboard']);
-      }),
-      catchError((err) => {
-        alert(err.error.message);
-        return throwError(() => err);
-      })
-    )
   }
 }

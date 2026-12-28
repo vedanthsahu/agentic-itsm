@@ -16,8 +16,6 @@ import { TenantService } from 'src/tenants/tenant.service';
 import { SessionService } from 'src/sessions/session.service';
 import { RoleService } from 'src/role/role.service';
 import { Role } from 'src/role/schemas/role.schema';
-import { SsoLoginDto } from '../users/dto/sso-login.dto';
-import { ConfigService } from '@nestjs/config';
 import { MailService } from 'src/common/services/mail.service';
 import { checkPassword, hashPassword } from 'src/common/passwords/passwords';
 import { LoginLimitsService } from './login-limits.service';
@@ -31,15 +29,12 @@ export class AuthService {
   private readonly logger = new Logger(AuthService.name);
   private JWT_SECRET = process.env.JWT_SECRET;
   private EXPIRES_IN = process.env.EXPIRES_IN || '1h';
-  private ssoServerUrl = this.configService.get<string>("SSO_SERVER_URL")
-  private ssoRedirectUrl= this.configService.get<string>("SSO_REDIRECT_URL")
 
   constructor(
     private readonly usersService: UsersService,
     private readonly tenantService: TenantService,
     private readonly sessionService: SessionService,
     private readonly rolesService: RoleService,
-    private readonly configService: ConfigService,
     private readonly mailService: MailService,
     private readonly limits: LoginLimitsService,
   ) {}
@@ -207,76 +202,6 @@ export class AuthService {
     ];
 
     return mergedPermissions;
-  }
-
-  ssoLogin() {
-    return { ssoRedirectUrl : `${this.ssoServerUrl}?redirectUI=${this.ssoRedirectUrl}`}
-  }
-
-  async ssoSuccess(dto: SsoLoginDto) {
-    const ssoToken  = dto.token
-    const ssoUser = await jwt.decode(ssoToken)
-
-    let user = await this.usersService.findOne({
-      user_email: ssoUser.mail,
-      is_deleted: false,
-    });
-    
-    if(!user) {
-        const tenant_id = 'default'
-        user = await this.usersService.createUser({
-        first_name: ssoUser.givenName,
-        last_name: ssoUser.surname,
-        user_email: ssoUser.mail,
-        user_id: ssoUser.mail,
-        tenant_id,
-        preferences: { theme: 'dark', language: 'en', notifications: true },
-        roles: ['user'],
-        is_active: true,
-        is_deleted: false,
-      });
-      await this.tenantService.addTenantUser(user.tenant_id, user.user_email);
-    }
-
-    const session = await this.sessionService.create({
-      user_email: user.user_email,
-      tenant_id: user.tenant_id,
-    });
-
-    const permissions = await this.getMergedPermissions(
-      user.roles,
-      user.tenant_id,
-    );
-    const token = jwt.sign(
-      {
-        sub: user._id,
-        user_email: user.user_email,
-        tenant_id: user.tenant_id,
-        session_id: session._id,
-        roles: user.roles,
-        permissions,
-      },
-      this.JWT_SECRET,
-      {
-        expiresIn: this.EXPIRES_IN,
-      },
-    );
-
-    return {
-      message: 'Login successful',
-      access_token: token,
-      user: {
-        user_email: user.user_email,
-        first_name: user.first_name,
-        last_name: user.last_name,
-        roles: user.roles,
-        permissions,
-        user_id: user.user_id,
-        tenant_id: user.tenant_id,
-        session_id: session._id,
-        preferences: user.preferences,
-      },
-    };
   }
 }
 

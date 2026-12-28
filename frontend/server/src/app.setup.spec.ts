@@ -40,7 +40,7 @@ const stored = () =>
 describe('the API as a whole', () => {
   let app: INestApplication;
   let http: ReturnType<typeof request>;
-  const auth = { login: jest.fn(), registerUser: jest.fn(), resetPassword: jest.fn(), ssoSuccess: jest.fn() };
+  const auth = { login: jest.fn(), registerUser: jest.fn(), resetPassword: jest.fn() };
   const roles = { create: jest.fn(), update: jest.fn(), findOneByIdAndTenant: jest.fn() };
   const permissions = { createPermission: jest.fn(), updatePermissionById: jest.fn() };
   const categories = { addCategory: jest.fn(), editCategory: jest.fn() };
@@ -112,7 +112,6 @@ describe('the API as a whole', () => {
       ['login name', '/api/auth/login', { loginId: query, password: 'x' }],
       ['login password', '/api/auth/login', { loginId: 'ann', password: query }],
       ['reset code', '/api/auth/reset-password', { user_email: 'ann@example.com', otp: query, password: 'secret1' }],
-      ['single sign-on token', '/api/auth/sso-success', { token: query }],
       ['role name', '/api/role', { role_name: query, tenant_id: 't1' }],
       ['role permissions', '/api/role', { role_name: 'r', tenant_id: 't1', permissions: [query] }],
       ['permission name', '/api/permissions', { permission_name: query, tenant_id: 't1' }],
