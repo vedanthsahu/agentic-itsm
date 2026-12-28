@@ -818,5 +818,825 @@
     "wrong": "Make the registry public."
    }
   ]
+ },
+ {
+  "id": "scanner",
+  "service": "Scanning",
+  "category": "Hardware",
+  "subcategory": "Scanner",
+  "symptoms": [
+   "Scanned pages do not reach the mailbox",
+   "Scan to folder fails",
+   "Scanner shows a sending error"
+  ],
+  "questions": [
+   "I scanned a contract but it never arrived",
+   "scanning at the copier stopped working"
+  ],
+  "causes": [
+   {
+    "cause": "The scan was larger than the 20 MB limit for attachments",
+    "sign": "Only long documents in colour are lost",
+    "question": "short scans arrive but my 80 page one does not",
+    "fix": "Scan at 200 dpi in grey or split the document",
+    "correct": "The file was over the attachment limit. Use grey at 200 dpi, or divide the document.",
+    "wrong": "Scan at 600 dpi in colour."
+   },
+   {
+    "cause": "The address book on the device held an old address",
+    "sign": "The log shows the message went to a former mailbox",
+    "question": "scans go to my old address",
+    "fix": "Correct the entry in the address book of the scanner",
+    "correct": "The scanner had an outdated address stored. Edit the entry in its address book.",
+    "wrong": "Delete the mailbox and create it again."
+   },
+   {
+    "cause": "The scan account could no longer write to the folder",
+    "sign": "The display shows \"destination not writable\"",
+    "question": "copier says destination not writable",
+    "fix": "Give the scan account write permission on the target folder",
+    "correct": "The account used for scanning had lost write access. Grant it write permission on the folder.",
+    "wrong": "Give the scan account read permission only."
+   }
+  ]
+ },
+ {
+  "id": "vdi",
+  "service": "Virtual desktop",
+  "category": "Infrastructure",
+  "subcategory": "Virtual desktop",
+  "symptoms": [
+   "Virtual desktop does not start",
+   "Remote desktop session closes at once",
+   "Virtual workplace hangs on the welcome screen"
+  ],
+  "questions": [
+   "my virtual desktop will not open",
+   "the remote workplace throws me out right away"
+  ],
+  "causes": [
+   {
+    "cause": "All desktops in the pool were in use",
+    "sign": "Message says \"no desktop available\"",
+    "question": "it says no desktop available",
+    "fix": "Add 10 desktops to the pool and sign out idle sessions",
+    "correct": "Every desktop in the pool was taken. Sign out idle sessions and add 10 desktops.",
+    "wrong": "Remove 10 desktops from the pool."
+   },
+   {
+    "cause": "The stored user profile was damaged",
+    "sign": "Other users can start a desktop on the same host",
+    "question": "virtual desktop hangs at welcome only for me",
+    "fix": "Reset the user profile and restore the documents from the copy",
+    "correct": "The saved profile was corrupt. Reset it and bring the documents back from the copy.",
+    "wrong": "Reinstall the host and discard the documents."
+   },
+   {
+    "cause": "The viewer on the laptop was two versions behind",
+    "sign": "The session closes after a protocol warning",
+    "question": "remote desktop viewer closes with a protocol warning",
+    "fix": "Install viewer version 8.4 from the software centre",
+    "correct": "The viewer was outdated. Install version 8.4 from the software centre.",
+    "wrong": "Install version 6.1 of the viewer."
+   }
+  ]
+ },
+ {
+  "id": "deskphone",
+  "service": "Telephony",
+  "category": "Hardware",
+  "subcategory": "Desk phone",
+  "symptoms": [
+   "Desk phone shows no line",
+   "Incoming calls do not ring",
+   "Calls on the desk phone are cut off"
+  ],
+  "questions": [
+   "the phone on my desk is dead",
+   "people say they can't reach me on my landline"
+  ],
+  "causes": [
+   {
+    "cause": "The network port at the desk was set to the wrong network",
+    "sign": "The phone shows \"registering\" without end",
+    "question": "desk phone stuck on registering",
+    "fix": "Assign the port to the voice network and restart the phone",
+    "correct": "The port at the desk belonged to the wrong network. Move it to the voice network and restart the phone.",
+    "wrong": "Assign the port to the guest network."
+   },
+   {
+    "cause": "Call forwarding to an old number was still active",
+    "sign": "Calls ring at a former colleague",
+    "question": "my calls end up at someone who left",
+    "fix": "Dial *21# to cancel the forwarding",
+    "correct": "Calls were still forwarded to an old number. Cancel this by dialling *21#.",
+    "wrong": "Dial *67# to cancel the forwarding."
+   },
+   {
+    "cause": "The switch did not supply enough power for the phone",
+    "sign": "The display goes dark whenever a call starts",
+    "question": "desk phone display turns off when a call comes in",
+    "fix": "Connect the phone to its own power adapter",
+    "correct": "The phone received too little power from the switch. Attach a separate power adapter.",
+    "wrong": "Turn down the ringing volume."
+   }
+  ]
+ },
+ {
+  "id": "rooms",
+  "service": "Room booking",
+  "category": "Application",
+  "subcategory": "Meeting rooms",
+  "symptoms": [
+   "Meeting room cannot be booked",
+   "Room booking is declined automatically",
+   "Two meetings are booked in the same room"
+  ],
+  "questions": [
+   "I can't reserve a room for next week",
+   "someone else is sitting in the room I booked"
+  ],
+  "causes": [
+   {
+    "cause": "The booking was longer than the allowed 4 hours",
+    "sign": "The reply says the duration is not permitted",
+    "question": "room refuses my all day workshop",
+    "fix": "Split the booking into parts of at most 4 hours",
+    "correct": "The reservation exceeded the maximum of 4 hours. Divide it into shorter parts.",
+    "wrong": "Book the room for 12 hours at once."
+   },
+   {
+    "cause": "The room was restricted to one department",
+    "sign": "Only colleagues from other departments are refused",
+    "question": "why can sales book the big room and I cannot",
+    "fix": "Ask the room owner to add the department to the permitted list",
+    "correct": "Only one department was allowed to book this room. The room owner can add yours to the list.",
+    "wrong": "Ask the caterer to add the department to the list."
+   },
+   {
+    "cause": "The door display had lost its link to the calendar",
+    "sign": "The display shows other times than the calendar",
+    "question": "door panel shows a different meeting than my calendar",
+    "fix": "Reconnect the display with the calendar account of the room",
+    "correct": "The panel at the door was no longer linked to the calendar. Connect it again with the account of the room.",
+    "wrong": "Remove the calendar account of the room."
+   }
+  ]
+ },
+ {
+  "id": "badge",
+  "service": "Building access",
+  "category": "Security",
+  "subcategory": "Access card",
+  "symptoms": [
+   "Access card does not open the door",
+   "Badge is rejected at the entrance",
+   "Card reader shows a red light"
+  ],
+  "questions": [
+   "I can't get into the building",
+   "my badge stopped working"
+  ],
+  "causes": [
+   {
+    "cause": "The card had not been used for 60 days and was blocked",
+    "sign": "The person has just returned from long leave",
+    "question": "badge does not work after my parental leave",
+    "fix": "Unblock the card at the reception desk",
+    "correct": "Cards are blocked after 60 days without use. The reception desk can unblock it.",
+    "wrong": "Order a parking permit at the reception desk."
+   },
+   {
+    "cause": "The area was missing from the access profile",
+    "sign": "The main entrance opens but the laboratory does not",
+    "question": "front door opens but the lab does not",
+    "fix": "Add the laboratory to the access profile after approval by its manager",
+    "correct": "Your access profile did not include that area. It is added once the manager of the laboratory approves.",
+    "wrong": "Remove the main entrance from the access profile."
+   },
+   {
+    "cause": "The chip in the card was broken",
+    "sign": "No reader reacts to the card at all",
+    "question": "no reader reacts to my card, not even a beep",
+    "fix": "Print a new card and cancel the old one",
+    "correct": "The chip was defective. Have a new card printed and the old one cancelled.",
+    "wrong": "Clean the reader and keep the old card."
+   }
+  ]
+ },
+ {
+  "id": "sheet",
+  "service": "Office suite",
+  "category": "Software",
+  "subcategory": "Spreadsheet",
+  "symptoms": [
+   "Spreadsheet closes without warning",
+   "Workbook opens read-only",
+   "Formulas in a spreadsheet show errors"
+  ],
+  "questions": [
+   "my excel file is acting up",
+   "I cannot work in the budget spreadsheet"
+  ],
+  "causes": [
+   {
+    "cause": "A colleague still had the workbook open",
+    "sign": "The title bar shows \"read-only\"",
+    "question": "excel says read-only and i need to edit",
+    "fix": "Close the workbook on the other computer or turn on co-authoring",
+    "correct": "Somebody else had the file open. Close it there or switch on co-authoring.",
+    "wrong": "Print the workbook and type it again."
+   },
+   {
+    "cause": "The formulas pointed to a file that had been moved",
+    "sign": "Cells show #REF! after a folder was renamed",
+    "question": "cells show #REF since we renamed the folder",
+    "fix": "Update the links under Data, Edit Links",
+    "correct": "The linked file had moved. Correct the links under Data, Edit Links.",
+    "wrong": "Delete all cells with a formula."
+   },
+   {
+    "cause": "The 32-bit edition ran out of memory with very large files",
+    "sign": "It only closes with files above 100 MB",
+    "question": "excel crashes with my 150 MB file",
+    "fix": "Install the 64-bit edition of the office suite",
+    "correct": "The 32-bit edition cannot handle files of that size. Move to the 64-bit edition.",
+    "wrong": "Install the 16-bit edition of the office suite."
+   }
+  ]
+ },
+ {
+  "id": "usb",
+  "service": "Device control",
+  "category": "Security",
+  "subcategory": "USB devices",
+  "symptoms": [
+   "USB stick is not recognised",
+   "External drive is blocked",
+   "Removable media cannot be opened"
+  ],
+  "questions": [
+   "my laptop ignores the usb stick",
+   "I need files from an external drive but can't open it"
+  ],
+  "causes": [
+   {
+    "cause": "Private storage devices are blocked by policy",
+    "sign": "A message from device control appears",
+    "question": "popup says storage device blocked by policy",
+    "fix": "Order an encrypted company stick in the service catalogue",
+    "correct": "The policy does not allow private storage. Request an encrypted company stick from the catalogue.",
+    "wrong": "Switch off device control."
+   },
+   {
+    "cause": "The stick was formatted for another operating system",
+    "sign": "Windows offers to format the stick",
+    "question": "windows wants to format the stick from our mac designer",
+    "fix": "Copy the files again on a stick with the exFAT format",
+    "correct": "The stick used a format that Windows cannot read. Copy the files to one with exFAT.",
+    "wrong": "Accept the offer to format the stick."
+   },
+   {
+    "cause": "The USB hub had no power supply of its own",
+    "sign": "The drive works directly at the laptop but not at the hub",
+    "question": "drive works in the laptop but not through the hub",
+    "fix": "Use a powered hub or connect the drive directly",
+    "correct": "The hub could not deliver enough power. Connect the drive directly or use a hub with its own supply.",
+    "wrong": "Connect a second hub behind the first one."
+   }
+  ]
+ },
+ {
+  "id": "encryption",
+  "service": "Disk encryption",
+  "category": "Security",
+  "subcategory": "Encryption",
+  "symptoms": [
+   "Computer asks for a recovery key",
+   "Laptop stops at a blue key screen",
+   "Encryption is reported as inactive"
+  ],
+  "questions": [
+   "a blue screen wants a long number from me",
+   "my computer asks for some recovery code at startup"
+  ],
+  "causes": [
+   {
+    "cause": "A firmware update had changed the start-up measurements",
+    "sign": "It began right after a BIOS update",
+    "question": "recovery key prompt since the bios update",
+    "fix": "Enter the recovery key once, then pause and resume the encryption",
+    "correct": "The firmware update altered the start-up measurements. Type the recovery key once, then pause and resume encryption.",
+    "wrong": "Decrypt the disk and leave it unprotected."
+   },
+   {
+    "cause": "A docking station with a boot drive was attached",
+    "sign": "The prompt disappears without the dock",
+    "question": "key prompt only appears when docked",
+    "fix": "Remove external drives from the boot order",
+    "correct": "The computer tried to start from a drive at the dock. Take external drives out of the boot order.",
+    "wrong": "Put external drives first in the boot order."
+   },
+   {
+    "cause": "The security chip was switched off",
+    "sign": "The device report lists \"TPM not ready\"",
+    "question": "report says TPM not ready",
+    "fix": "Turn the security chip on in the firmware settings",
+    "correct": "The security chip had been disabled. Enable it in the firmware settings.",
+    "wrong": "Remove the security chip from the main board."
+   }
+  ]
+ },
+ {
+  "id": "restore",
+  "service": "File recovery",
+  "category": "Service",
+  "subcategory": "Deleted files",
+  "symptoms": [
+   "User deleted a folder by mistake",
+   "Document was overwritten",
+   "Files are missing after a clean-up"
+  ],
+  "questions": [
+   "I deleted something important",
+   "can I get back yesterday's version of my document"
+  ],
+  "causes": [
+   {
+    "cause": "The folder was still in the recycle bin of the shared site",
+    "sign": "The deletion was less than 30 days ago",
+    "question": "removed a folder from our team site last week",
+    "fix": "Restore the folder from the recycle bin of the site",
+    "correct": "It was deleted within the last 30 days, so it is still in the recycle bin. Restore it from there.",
+    "wrong": "Order a new disk and wait for 90 days."
+   },
+   {
+    "cause": "The document had been saved over with an empty version",
+    "sign": "The file size fell to 0 KB",
+    "question": "my report is suddenly 0 KB",
+    "fix": "Open the version history and restore the last good version",
+    "correct": "An empty version had replaced the document. Go to the version history and restore the last good one.",
+    "wrong": "Clear the version history."
+   },
+   {
+    "cause": "The clean-up rule removed files older than 2 years",
+    "sign": "Only old project files are gone",
+    "question": "all project files from three years ago are gone",
+    "fix": "Request a restore from the archive and exempt the folder from the rule",
+    "correct": "A clean-up rule deletes files after 2 years. Ask for a restore from the archive and an exemption for the folder.",
+    "wrong": "Shorten the clean-up rule to 1 month."
+   }
+  ]
+ },
+ {
+  "id": "timesheet",
+  "service": "Time recording",
+  "category": "Application",
+  "subcategory": "Timesheets",
+  "symptoms": [
+   "Timesheet cannot be submitted",
+   "Hours are missing in time recording",
+   "Time recording shows a wrong balance"
+  ],
+  "questions": [
+   "I can't hand in my hours",
+   "my overtime balance looks wrong"
+  ],
+  "causes": [
+   {
+    "cause": "The period had already been closed by payroll",
+    "sign": "The send button is grey for last month",
+    "question": "submit button is grey for last month",
+    "fix": "Ask payroll to reopen the period for one day",
+    "correct": "Payroll had closed that month already. They can reopen it for one day.",
+    "wrong": "Enter the hours in next year's calendar."
+   },
+   {
+    "cause": "A project number had expired",
+    "sign": "The message names an invalid project",
+    "question": "it says invalid project when i enter hours",
+    "fix": "Book the hours on the follow-up project number",
+    "correct": "The project number was no longer valid. Use the number of the follow-up project.",
+    "wrong": "Book the hours as holiday."
+   },
+   {
+    "cause": "Part-time hours were stored as full-time",
+    "sign": "The balance falls by 4 hours every day",
+    "question": "i lose 4 hours a day since i went part time",
+    "fix": "Correct the working time model in the HR system",
+    "correct": "The system still counted you as full-time. HR has to correct the working time model.",
+    "wrong": "Work 4 more hours every day."
+   }
+  ]
+ },
+ {
+  "id": "projector",
+  "service": "Conference technology",
+  "category": "Hardware",
+  "subcategory": "Projector",
+  "symptoms": [
+   "Projector shows no picture",
+   "Presentation cannot be shared in the room",
+   "Picture in the conference room is distorted"
+  ],
+  "questions": [
+   "I can't show my slides in the conference room",
+   "the projector just stays dark"
+  ],
+  "causes": [
+   {
+    "cause": "The projector was set to another input",
+    "sign": "The wall shows \"no signal\"",
+    "question": "wall says no signal",
+    "fix": "Press Source on the remote control and choose HDMI 2",
+    "correct": "A different input was selected. Choose HDMI 2 with the Source button.",
+    "wrong": "Choose the VGA input with the Source button."
+   },
+   {
+    "cause": "The lamp had reached the end of its life",
+    "sign": "A red lamp symbol blinks",
+    "question": "red lamp symbol is blinking",
+    "fix": "Replace the lamp and reset the hour counter",
+    "correct": "The lamp was worn out. Fit a new one and reset the counter.",
+    "wrong": "Tape over the lamp symbol."
+   },
+   {
+    "cause": "Wireless sharing was blocked on the guest network",
+    "sign": "Only visitors cannot share their screen",
+    "question": "our visitor cannot cast their screen",
+    "fix": "Give visitors the HDMI cable or a presenter code",
+    "correct": "The guest network does not allow wireless sharing. Visitors can use the cable or a presenter code.",
+    "wrong": "Give visitors a staff password."
+   }
+  ]
+ },
+ {
+  "id": "monitoring",
+  "service": "Server monitoring",
+  "category": "Infrastructure",
+  "subcategory": "Alerts",
+  "symptoms": [
+   "Monitoring sends hundreds of alerts",
+   "Alert for a server that works",
+   "No alert although a server was down"
+  ],
+  "questions": [
+   "we are flooded with alarms",
+   "monitoring did not tell us about the outage"
+  ],
+  "causes": [
+   {
+    "cause": "The threshold for processor load was set to 50 percent",
+    "sign": "Alerts come at normal load",
+    "question": "alarms even though cpu is only at 55 percent",
+    "fix": "Raise the threshold to 90 percent for 10 minutes",
+    "correct": "The limit for processor load was too low. Set it to 90 percent over 10 minutes.",
+    "wrong": "Lower the threshold to 20 percent."
+   },
+   {
+    "cause": "The server was still in maintenance mode",
+    "sign": "The dashboard shows a wrench next to the server",
+    "question": "server has a wrench icon and sends no alarms",
+    "fix": "End the maintenance mode after the work is done",
+    "correct": "Maintenance mode had not been ended. Finish it once the work is complete.",
+    "wrong": "Put all other servers in maintenance mode."
+   },
+   {
+    "cause": "The monitoring agent had stopped after a patch",
+    "sign": "The last value is several days old",
+    "question": "last measurement is from days ago",
+    "fix": "Restart the agent and set it to start automatically",
+    "correct": "The agent was no longer running after a patch. Start it again and make it start automatically.",
+    "wrong": "Remove the agent from the server."
+   }
+  ]
+ },
+ {
+  "id": "crm",
+  "service": "Customer database",
+  "category": "Application",
+  "subcategory": "CRM",
+  "symptoms": [
+   "Customer record cannot be saved",
+   "Customer database shows duplicates",
+   "Sales team cannot see an account"
+  ],
+  "questions": [
+   "trouble with a client entry in the crm",
+   "I can't find my customer in the system"
+  ],
+  "causes": [
+   {
+    "cause": "The mandatory tax number was empty",
+    "sign": "A field is marked in red after saving",
+    "question": "a red field stops me from saving the client",
+    "fix": "Fill in the tax number or choose \"not applicable\"",
+    "correct": "The tax number is required and was missing. Enter it or pick \"not applicable\".",
+    "wrong": "Enter an invented tax number."
+   },
+   {
+    "cause": "An import had run twice",
+    "sign": "All duplicates were created on the same day",
+    "question": "every client is there two times since the import",
+    "fix": "Merge the records with the duplicate wizard",
+    "correct": "The import was executed two times. Use the duplicate wizard to merge the records.",
+    "wrong": "Run the import a third time."
+   },
+   {
+    "cause": "The account belonged to another sales region",
+    "sign": "Only colleagues from the other region find it",
+    "question": "colleague in the south sees the client, I do not",
+    "fix": "Ask the owner to share the account with your region",
+    "correct": "Another region owned the account. The owner can share it with yours.",
+    "wrong": "Create the account a second time."
+   }
+  ]
+ },
+ {
+  "id": "erp",
+  "service": "Purchasing system",
+  "category": "Application",
+  "subcategory": "Orders and invoices",
+  "symptoms": [
+   "Purchase order is not released",
+   "Invoice cannot be posted",
+   "Supplier is missing in the purchasing system"
+  ],
+  "questions": [
+   "my order has been waiting for ages",
+   "I can't process this supplier bill"
+  ],
+  "causes": [
+   {
+    "cause": "The approver was on holiday without a deputy",
+    "sign": "The order waits at one person for days",
+    "question": "order is stuck with my boss who is on holiday",
+    "fix": "Enter a deputy for the approver in the workflow",
+    "correct": "The person who approves was away and had no deputy. Add one in the workflow.",
+    "wrong": "Cancel the order and pay in cash."
+   },
+   {
+    "cause": "The amount on the invoice differed from the order by more than 5 percent",
+    "sign": "The status is \"price check\"",
+    "question": "invoice hangs in price check",
+    "fix": "Let the buyer confirm the new price",
+    "correct": "The invoice was more than 5 percent off the order. The buyer has to confirm the price.",
+    "wrong": "Let the supplier's driver confirm the price."
+   },
+   {
+    "cause": "The bank details of the supplier were not verified",
+    "sign": "The supplier is shown with a lock",
+    "question": "there is a lock symbol on the supplier",
+    "fix": "Send the bank confirmation to the master data team",
+    "correct": "The supplier's bank details still had to be verified. Send the confirmation to the master data team.",
+    "wrong": "Send the payment to a private account."
+   }
+  ]
+ },
+ {
+  "id": "install",
+  "service": "Software centre",
+  "category": "Software",
+  "subcategory": "Installation",
+  "symptoms": [
+   "Software installation fails",
+   "Program is missing in the software centre",
+   "Installation stops half-way"
+  ],
+  "questions": [
+   "I can't install the program I need",
+   "setup keeps failing on my pc"
+  ],
+  "causes": [
+   {
+    "cause": "The user had no administrator rights",
+    "sign": "Setup asks for an administrator name",
+    "question": "setup asks for an admin name",
+    "fix": "Install the program through the software centre",
+    "correct": "Installing needs administrator rights that users do not have. Use the software centre for it.",
+    "wrong": "Borrow a colleague's administrator password."
+   },
+   {
+    "cause": "Another installation was waiting for a restart",
+    "sign": "Error 1618 appears",
+    "question": "error 1618 during setup",
+    "fix": "Restart the computer and start the installation again",
+    "correct": "A different installation had not finished yet. Restart, then try again.",
+    "wrong": "Start five installations at the same time."
+   },
+   {
+    "cause": "The program was only released for the design team",
+    "sign": "The software centre does not list it for others",
+    "question": "colleague in design has the program in the software centre but i don't",
+    "fix": "Request the program with a reason from your manager",
+    "correct": "Only the design team was cleared for this program. Ask for it with a reason from your manager.",
+    "wrong": "Copy the program folder from a colleague."
+   }
+  ]
+ },
+ {
+  "id": "teststage",
+  "service": "Test environment",
+  "category": "Application",
+  "subcategory": "Test systems",
+  "symptoms": [
+   "Test system is not reachable",
+   "Test environment shows old data",
+   "Automated tests fail on the test system"
+  ],
+  "questions": [
+   "we can't test today",
+   "test server is behaving strangely"
+  ],
+  "causes": [
+   {
+    "cause": "The test servers are switched off at night to save money",
+    "sign": "It fails only before 7:00 and after 20:00",
+    "question": "test server is gone every evening",
+    "fix": "Start the environment by hand with the job \"start-test\"",
+    "correct": "Test servers are turned off overnight. Run the job \"start-test\" to start them.",
+    "wrong": "Run the job \"delete-test\" to start them."
+   },
+   {
+    "cause": "The weekly copy of the data had failed",
+    "sign": "The newest record is from last month",
+    "question": "newest records on test are from last month",
+    "fix": "Run the copy job again and check its free space",
+    "correct": "The weekly data copy did not succeed. Repeat the job and check the free space.",
+    "wrong": "Type the missing records by hand in production."
+   },
+   {
+    "cause": "Two teams used the same test accounts",
+    "sign": "Tests fail only when both teams run them",
+    "question": "tests are red whenever the other team is testing too",
+    "fix": "Create separate test accounts for each team",
+    "correct": "The teams shared their test accounts. Give each team its own.",
+    "wrong": "Give both teams the same password."
+   }
+  ]
+ },
+ {
+  "id": "ups",
+  "service": "Server room",
+  "category": "Infrastructure",
+  "subcategory": "Power and cooling",
+  "symptoms": [
+   "Server room reports high temperature",
+   "Battery backup shows a fault",
+   "Power failure in the server room"
+  ],
+  "questions": [
+   "it is far too hot in the server room",
+   "the emergency power box is beeping"
+  ],
+  "causes": [
+   {
+    "cause": "The filter of the cooling unit was blocked",
+    "sign": "Air flow falls while the unit is running",
+    "question": "cooling runs but hardly any air comes out",
+    "fix": "Replace the filter and check it every 3 months",
+    "correct": "Dirt had clogged the filter of the cooling unit. Change it and check it every 3 months.",
+    "wrong": "Close the vents and check them every 3 years."
+   },
+   {
+    "cause": "The batteries were older than 5 years",
+    "sign": "The self-test ends with \"replace battery\"",
+    "question": "self-test says replace battery",
+    "fix": "Exchange all batteries in the unit together",
+    "correct": "The batteries were past their 5 years. Exchange them all at the same time.",
+    "wrong": "Turn off the self-test."
+   },
+   {
+    "cause": "Too many devices were connected to one circuit",
+    "sign": "The fuse blew when a new server was started",
+    "question": "fuse blew when we started the new server",
+    "fix": "Spread the servers over both circuits",
+    "correct": "One circuit carried too many devices. Distribute the servers across both circuits.",
+    "wrong": "Fit a larger fuse in the same circuit."
+   }
+  ]
+ },
+ {
+  "id": "newsletter",
+  "service": "Mailing tool",
+  "category": "Application",
+  "subcategory": "Newsletter",
+  "symptoms": [
+   "Newsletter is not delivered",
+   "Newsletter lands in the junk folder",
+   "Newsletter shows broken pictures"
+  ],
+  "questions": [
+   "our customers did not get the newsletter",
+   "the mailing looks terrible for the recipients"
+  ],
+  "causes": [
+   {
+    "cause": "The sender domain had no valid signature",
+    "sign": "Large providers move the mailing to junk",
+    "question": "our mailing ends up in spam at big providers",
+    "fix": "Publish the DKIM key for the sender domain",
+    "correct": "The mailing was not signed for our domain. Publish the DKIM key for it.",
+    "wrong": "Remove the DKIM key from the sender domain."
+   },
+   {
+    "cause": "The pictures were stored on an internal server",
+    "sign": "Pictures are visible only inside the company",
+    "question": "pictures only show for people in our office",
+    "fix": "Upload the pictures to the public media library",
+    "correct": "The images were on a server that outsiders cannot reach. Put them in the public media library.",
+    "wrong": "Move the pictures to a personal drive."
+   },
+   {
+    "cause": "The monthly sending limit of 50,000 messages was reached",
+    "sign": "The status is \"paused\"",
+    "question": "campaign status is paused",
+    "fix": "Order a higher limit or send the rest next month",
+    "correct": "The limit of 50,000 messages per month was used up. Raise it or send the remainder next month.",
+    "wrong": "Send every message twice."
+   }
+  ]
+ },
+ {
+  "id": "training",
+  "service": "Learning platform",
+  "category": "Application",
+  "subcategory": "Training",
+  "symptoms": [
+   "Course cannot be started",
+   "Completed training is shown as open",
+   "Certificate for a course is missing"
+  ],
+  "questions": [
+   "the mandatory training does not work",
+   "I finished my course but nobody believes me"
+  ],
+  "causes": [
+   {
+    "cause": "Pop-up windows were blocked for the platform",
+    "sign": "Nothing happens after a click on Start",
+    "question": "nothing happens when i click start in the course",
+    "fix": "Allow pop-up windows for the learning platform",
+    "correct": "The course opens in a pop-up, which was blocked. Permit pop-ups for the platform.",
+    "wrong": "Click on Start 100 times."
+   },
+   {
+    "cause": "The final test had been closed before the result was saved",
+    "sign": "Progress stops at 95 percent",
+    "question": "my course is stuck at 95 percent",
+    "fix": "Open the last page again and choose \"Finish\"",
+    "correct": "The test was closed before the result was stored. Go back to the last page and choose \"Finish\".",
+    "wrong": "Start a different course and choose \"Cancel\"."
+   },
+   {
+    "cause": "The name in the platform differed from the HR record",
+    "sign": "It happens after a change of name",
+    "question": "training record missing since i changed my surname",
+    "fix": "Link both accounts with the personnel number",
+    "correct": "The platform still used another name than HR. Connect the two accounts through the personnel number.",
+    "wrong": "Repeat all courses under the old name."
+   }
+  ]
+ },
+ {
+  "id": "keyboard",
+  "service": "Workstation",
+  "category": "Hardware",
+  "subcategory": "Keyboard and mouse",
+  "symptoms": [
+   "Keyboard types wrong characters",
+   "Mouse pointer jumps",
+   "Wireless keyboard does not respond"
+  ],
+  "questions": [
+   "typing is a mess on my computer",
+   "my mouse has a life of its own"
+  ],
+  "causes": [
+   {
+    "cause": "The keyboard layout had been switched",
+    "sign": "The letters Y and Z are swapped",
+    "question": "y and z are swapped",
+    "fix": "Press the Windows key and the space bar to change the layout",
+    "correct": "A different layout was active. Change it with the Windows key and the space bar.",
+    "wrong": "Swap the key caps of Y and Z."
+   },
+   {
+    "cause": "The wireless receiver was next to a USB 3 drive",
+    "sign": "It works again when the drive is unplugged",
+    "question": "keyboard only fails while my external drive is plugged in",
+    "fix": "Move the receiver to a port on the other side",
+    "correct": "The drive disturbed the wireless receiver. Plug the receiver in on the other side.",
+    "wrong": "Tape the receiver to the drive."
+   },
+   {
+    "cause": "The touchpad reacted to the palm while typing",
+    "sign": "The pointer jumps only on the laptop itself",
+    "question": "cursor jumps when my hand rests on the laptop",
+    "fix": "Set the touchpad sensitivity to low",
+    "correct": "Your palm touched the touchpad while typing. Lower its sensitivity.",
+    "wrong": "Set the touchpad sensitivity to the highest level."
+   }
+  ]
  }
 ]

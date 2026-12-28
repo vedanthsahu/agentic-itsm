@@ -1,6 +1,6 @@
 """Made-up ITSM data: incidents, help documents, questions with known answers, and labelled answers.
 
-Everything follows from `scenarios.json` (20 problems with 3 causes each) and a seed. The
+Everything follows from `scenarios.json` (40 problems with 3 causes each) and a seed. The
 labels are known because the text is generated from them, so nobody has to judge relevance.
 """
 from __future__ import annotations
@@ -114,7 +114,8 @@ def generate(seed: int = 1, incidents_per_cause: int = 3, routine: int = 60) -> 
             relevant.update({d: 2 if d == chunk else 1 for d in ids})
             aspects.update({d: aspect for d in ids})
             query = {"query_id": f"{sid}-cause-{part + 1}", "query": cause["question"],
-                     "relevant": {d: 2 for d in ids}, **common}
+                     "relevant": {d: 2 for d in ids},
+                     "facts": [cause["fix"]], "reference": cause["correct"], **common}
             narrow.append(query)
 
             first, *_ = correct = _claims(cause["correct"], "correct")
@@ -128,7 +129,7 @@ def generate(seed: int = 1, incidents_per_cause: int = 3, routine: int = 60) -> 
                                      "split": common["split"]})
         for n, question in enumerate(scenario["questions"], 1):
             data.queries.append({"query_id": f"{sid}-broad-{n}", "query": question, "relevant": relevant,
-                                 "aspects": aspects, **common})
+                                 "aspects": aspects, "facts": [c["fix"] for c in scenario["causes"]], **common})
         data.queries += narrow
 
     data.incidents += [_routine_incident(rng, next(numbers)) for _ in range(routine)]

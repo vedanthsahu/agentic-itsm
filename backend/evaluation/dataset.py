@@ -3,10 +3,12 @@
 A dataset is a directory with:
   corpus.jsonl  {"doc_id", "title", "text"}                (optional for live backends)
   queries.jsonl {"query_id", "query", "relevant": {doc_id: grade},
-                 "split", "verified_by", "verified_at", "notes", "aspects": {doc_id: aspect}}
+                 "split", "verified_by", "verified_at", "notes", "aspects": {doc_id: aspect},
+                 "facts": [text], "reference"}
 
 `aspects` is optional: for a question with several separate answers (such as three possible
-causes), it names the one each relevant document gives.
+causes), it names the one each relevant document gives. `facts` (texts, word for word as in the
+documents) and `reference` (a correct answer) are optional too; `app_answers.py` uses them.
 
 `verified_by` is mandatory: a query whose relevance nobody has checked is not ground
 truth, and scoring against it would yield meaningless numbers.
@@ -37,6 +39,8 @@ class GoldenQuery:
     verified_by: str
     split: str = "test"
     aspects: Optional[Dict[str, str]] = None
+    facts: Optional[List[str]] = None
+    reference: Optional[str] = None
 
 
 @dataclass
@@ -71,7 +75,13 @@ def _parse_query(rec: dict, where: str) -> GoldenQuery:
     aspects = rec.get("aspects")
     if aspects is not None and not (isinstance(aspects, dict) and aspects and all(rel.get(d) for d in aspects)):
         raise DatasetError(f"{where}: 'aspects' must map relevant documents to an aspect")
-    return GoldenQuery(rec["query_id"], rec["query"], rel, rec["verified_by"], rec.get("split", "test"), aspects)
+    facts, reference = rec.get("facts"), rec.get("reference")
+    if facts is not None and not (isinstance(facts, list) and facts and all(isinstance(f, str) and f.strip() for f in facts)):
+        raise DatasetError(f"{where}: 'facts' must be a list of texts")
+    if reference is not None and not (isinstance(reference, str) and reference.strip()):
+        raise DatasetError(f"{where}: 'reference' must be a non-empty string")
+    return GoldenQuery(rec["query_id"], rec["query"], rel, rec["verified_by"], rec.get("split", "test"), aspects,
+                       facts, reference)
 
 
 def load_dataset(path, split: Optional[str] = None, require_corpus: bool = True) -> Dataset:

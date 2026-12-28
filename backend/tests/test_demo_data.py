@@ -4,6 +4,7 @@ import json
 import sys
 import threading
 import time
+from collections import Counter
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -30,8 +31,8 @@ def test_same_seed_gives_the_same_data_and_another_seed_does_not():
 def test_the_golden_dataset_is_valid_and_large_enough(tmp_path):
     write_dataset(generate(1), tmp_path)
     ds = load_dataset(tmp_path)
-    assert len(ds.queries) >= 100
-    assert {q.split for q in ds.queries} == {"dev", "test"}
+    assert Counter(q.split for q in ds.queries) == {"dev": 100, "test": 100}
+    assert len({q.query.lower() for q in ds.queries}) == 200
     assert "synthetic" in ds.queries[0].verified_by
 
 

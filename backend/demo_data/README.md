@@ -5,7 +5,7 @@ accounts or servers. Nothing here comes from a real company. The API does not im
 
 | File | Contents |
 |---|---|
-| `scenarios.json` | 20 common IT problems, each with 3 causes, solutions, user questions, and a right and a wrong answer |
+| `scenarios.json` | 40 common IT problems, each with 3 causes, solutions, user questions, and a right and a wrong answer |
 | `generator.py` | Turns the scenarios and a seed into incidents, help documents, questions and answers |
 | `servicenow.py` | A web service with the ServiceNow endpoints the app calls |
 | `milvus.py` | A replacement for the Milvus client, used inside a Python program. It is not a server. |
