@@ -8,6 +8,8 @@ Run from `backend/`: `python -m pytest tests -q`
 |---|---|
 | `tests/test_evaluation.py` | Metrics (hand-worked values and a comparison with scikit-learn), dataset validation, fusion, MMR, runner |
 | `tests/test_answer_evaluation.py` | Faithfulness: splitting answers, the judges (with fake models) and the scores |
+| `tests/test_app_answers.py` | Recording the app's own context and answers (with a fake LLM), and scoring them |
+| `tests/test_evaluation_reports.py` | Score limits, and what a report was made with |
 | `tests/test_demo_data.py` | The demo data; reading, creating and updating incidents through the ServiceNow stand-in; document search with the Milvus stand-in |
 | `tests/test_logger_timing.py` | Timing of sync and async functions |
 | `tests/test_snow_paging.py` | "Show more", and messages when incident search fails |
