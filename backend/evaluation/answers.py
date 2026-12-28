@@ -150,7 +150,8 @@ def load_answers(path, corpus: Dict[str, dict], split: Optional[str] = None) -> 
         if missing:
             raise DatasetError(f"{where}: ids not in corpus: {missing[:3]}")
         claims = rec.get("claims")
-        if claims is None and not isinstance(rec.get("answer"), str):
+        recorded = isinstance(rec.get("context_text"), str)  # by app_answers.py, possibly without an answer
+        if claims is None and not recorded and not isinstance(rec.get("answer"), str):
             raise DatasetError(f"{where}: needs 'answer' (text) or 'claims'")
         if claims is not None and not (isinstance(claims, list) and all(
                 isinstance(c, dict) and isinstance(c.get("text"), str) and isinstance(c.get("supported"), bool)

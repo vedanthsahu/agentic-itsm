@@ -1,4 +1,4 @@
-"""CLI: python -m evaluation {fetch,validate,index,run,answers} ... (see evaluation/README.md)"""
+"""CLI: python -m evaluation {fetch,validate,index,run,generate,answers} ... (see evaluation/README.md)"""
 from __future__ import annotations
 
 import argparse
@@ -105,22 +105,48 @@ def cmd_run(args):
     print(text)
 
 
+def cmd_generate(args):
+    from config import config
+    from evaluation.app_answers import record_app_answers
+    if not args.context_only and not config.OPENAI_API_KEY:
+        raise SystemExit("Answers need OPENAI_API_KEY. Use --context-only to check the context without an LLM.")
+    dataset = load_dataset(args.dataset, args.split)
+    records = record_app_answers(dataset.queries[: args.limit] if args.limit else dataset.queries, dataset.corpus,
+                                 _dense(dataset, {}), args.service, args.context_only,
+                                 log=lambda m: print(m, file=sys.stderr, flush=True))
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in records), encoding="utf-8")
+    print(f"{len(records)} records in {out}. Score them: python -m evaluation answers --dataset {args.dataset} --answers {out}")
+
+
 def cmd_answers(args):
     from evaluation.answers import JUDGES, answers_to_markdown, evaluate_answers, judge_quality, load_answers
-    corpus = load_dataset(args.dataset).corpus
+    dataset = load_dataset(args.dataset)
+    corpus = dataset.corpus
     answers = load_answers(args.answers or Path(args.dataset) / "answers.jsonl", corpus, args.split)
-    results = []
-    for name in args.judge:
-        judge = JUDGES[name]() if args.threshold is None else JUDGES[name](args.threshold)
-        result = evaluate_answers(answers, corpus, judge)
-        results.append({**result, "quality": judge_quality(result, answers)})
-    meta = {"dataset": Path(args.dataset).name, "split": args.split or "all", "answers": len(answers),
+    recorded = ["context_text" in a for a in answers]
+    if any(recorded) and not all(recorded):
+        raise SystemExit("the file mixes answers recorded from the app with others")
+    judges = [] if recorded[0] and all("answer" not in a for a in answers) else [
+        JUDGES[name]() if args.threshold is None else JUDGES[name](args.threshold) for name in args.judge]
+    meta = {"dataset": Path(args.dataset).name, "split": args.split or "all",
             "timestamp": dt.datetime.now().astimezone().isoformat(timespec="seconds")}
-    text = answers_to_markdown(meta, results)
+    if recorded[0]:
+        from evaluation.app_answers import app_answers_to_markdown, context_recall, evaluate_app_answers
+        meta["records"], context = len(answers), context_recall(answers, dataset.queries)
+        results = [evaluate_app_answers(answers, dataset.queries, judge) for judge in judges]
+        report, text = {"meta": meta, "context": context, "results": results}, app_answers_to_markdown(meta, context, results)
+    else:
+        meta["answers"], results = len(answers), []
+        for judge in judges:
+            result = evaluate_answers(answers, corpus, judge)
+            results.append({**result, "quality": judge_quality(result, answers)})
+        report, text = {"meta": meta, "results": results}, answers_to_markdown(meta, results)
     if args.out:
         out = Path(args.out)
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.with_suffix(".json").write_text(json.dumps({"meta": meta, "results": results}), encoding="utf-8")
+        out.with_suffix(".json").write_text(json.dumps(report), encoding="utf-8")
         out.with_suffix(".md").write_text(text, encoding="utf-8")
     print(text)
 
@@ -174,6 +200,16 @@ def main(argv=None):
     p.add_argument("--milvus-filter", default="")
     p.add_argument("--out", help="output path without extension; writes .json and .md")
     p.set_defaults(fn=cmd_run)
+
+    p = sub.add_parser("generate", help="run the app's own answer code on the questions and record context and answers")
+    p.add_argument("--dataset", required=True)
+    p.add_argument("--split")
+    p.add_argument("--out", required=True, help=".jsonl file for the records")
+    p.add_argument("--context-only", action="store_true", help="stop before the LLM; free, and nothing leaves this computer")
+    p.add_argument("--service", choices=["query_service", "rag_service"], default="query_service",
+                   help="POST /query (default) or POST /ask")
+    p.add_argument("--limit", type=int, help="use only the first N questions")
+    p.set_defaults(fn=cmd_generate)
 
     p = sub.add_parser("answers", help="check whether answers are supported by their documents")
     p.add_argument("--dataset", required=True)

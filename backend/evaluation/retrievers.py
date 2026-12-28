@@ -185,18 +185,24 @@ class ProductionMilvusSearch:
         return [(f"{d['file_id']}:{d['chunk_index']}", -float(d["distance"])) for d in docs]
 
 
+def use_demo_milvus(corpus: Dict[str, dict], dense) -> None:
+    """Make the app search `corpus` in memory instead of a Milvus server, for the rest of this process."""
+    from demo_data.milvus import DemoMilvusClient
+    from services import milvus_service
+    manager = milvus_service.MilvusManager()
+    manager.client = DemoMilvusClient([
+        {"vector": vector, "text": doc_text(corpus[i]), "file_id": i, "chunk_index": 0,
+         "filename": corpus[i]["title"]}
+        for i, vector in zip(dense.ids, dense.matrix)])
+    milvus_service._milvus_manager_instance = manager
+
+
 class AppDocumentSearch:
     """Calls services.rag_service.retrieve_documents (search, then reranking) unmodified. Only
     the Milvus server is replaced, by `demo_data.milvus`. Returns RERANK_TOP_K documents."""
 
     def __init__(self, corpus: Dict[str, dict], dense: DenseFlat):
-        from demo_data.milvus import DemoMilvusClient
-        from services import milvus_service
-        manager = milvus_service.MilvusManager()
-        manager.client = DemoMilvusClient([
-            {"vector": vector, "text": doc_text(corpus[i]), "file_id": i, "chunk_index": 0}
-            for i, vector in zip(dense.ids, dense.matrix)])
-        milvus_service._milvus_manager_instance = manager
+        use_demo_milvus(corpus, dense)
         self.loop = asyncio.new_event_loop()
 
     def search(self, query: str, k: int) -> Hits:
