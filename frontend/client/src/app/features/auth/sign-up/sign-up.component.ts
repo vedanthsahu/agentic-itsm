@@ -77,9 +77,6 @@ export class SignUpComponent {
       "tenant_id": data.selectedTenant.tenant_id,
     }
      this.authService.register(obj).subscribe({
-      next: (res) => {
-        localStorage.setItem('access_token',res.access_token);
-      },
       error: (err) => {
         this.toastService.error(err.error.message);
       },

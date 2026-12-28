@@ -1,24 +1,14 @@
 import { Injectable } from '@angular/core';
+import { AuthService } from './auth.service';
 
+/** Decides which parts of the page are shown. The server decides what is allowed. */
 @Injectable({
   providedIn: 'root',
 })
 export class RoleAccessService {
-  private accessControl: any = [];
-
-  constructor() {}
-
-  loadAccessControl() {
-    const storedPermissions = localStorage.getItem('permissions');
-    if (storedPermissions) {
-      this.accessControl = JSON.parse(storedPermissions);
-    } else {
-      this.accessControl = [];
-    }
-  }
+  constructor(private authService: AuthService) {}
 
   canAccessModule(module: string): boolean {
-    this.loadAccessControl();
-    return this.accessControl?.includes(module);
+    return !!this.authService.getUser()?.permissions?.includes(module);
   }
 }

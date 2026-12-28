@@ -23,8 +23,7 @@ export class HeaderComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    const userData = localStorage.getItem('user');
-    this.user = userData ? JSON.parse(userData) : null;
+    this.user = this.authService.getUser();
 
     this.items = [
       {

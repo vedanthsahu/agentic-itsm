@@ -77,8 +77,7 @@ export class ServicenowComponent {
     this.title = this.router.url?.includes('live')
       ? '🧰 ServiceNow Live AI Agent'
       : '🧰 ServiceNow Offline AI Agent';
-    const userData = JSON.parse(localStorage.getItem('user') || '{}');
-    this.user = userData;
+    this.user = this.authService.getUser() ?? {};
     this.fetchCategories();
   }
 

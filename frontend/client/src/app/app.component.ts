@@ -33,18 +33,13 @@ export class AppComponent {
   title = 'AgenticItsm';
   isUserLoggedIn: boolean = false;
 
-  ngOnInit(){
-    this.authService.loadUserData()
-    this.isUserLoggedIn=this.authService.isAuthenticated()
-  }
-
   constructor(
     private readonly authService: AuthService,
     private cd: ChangeDetectorRef,
     public router: Router
   ) {
-    this.authService.userLoggedIn.subscribe((userLoggedIn: boolean) => {
-      this.isUserLoggedIn = userLoggedIn;
+    this.authService.loggedIn$.subscribe((loggedIn) => {
+      this.isUserLoggedIn = loggedIn;
     });
  
   }

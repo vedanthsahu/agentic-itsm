@@ -12,6 +12,7 @@ import { UsersService } from '../../core/services/users.service';
 import { RoleConfigurationService } from '../../core/services/role-configuration.service';
 import { first } from 'rxjs';
 import { TenantService } from '../../core/services/tenant.service';
+import { AuthService } from '../../core/services/auth.service';
 
 @Component({
   selector: 'app-profile',
@@ -30,16 +31,12 @@ export class ProfileComponent implements OnInit {
   constructor(private fb: FormBuilder,
     private usersService: UsersService,
     private roleService:RoleConfigurationService,
-    private tenantService: TenantService
+    private tenantService: TenantService,
+    private authService: AuthService
   ) {}
   
 ngOnInit() {
-  const userData = JSON.parse(localStorage.getItem('user') || '{}');
-  this.user = userData;
-  this.usersService.getUserById(userData.user_email).subscribe((res:any)=>{
-    console.log("Fetched user:",res)
-    this.user = userData
-  })
+  this.user = this.authService.getUser() ?? {};
 
   this.profileForm = this.fb.group({
     firstName: [ '', Validators.required],
@@ -61,7 +58,7 @@ ngOnInit() {
 
   this.roleService.getAllRoles().subscribe((res: any) => {
     this.rolesList = res
-      .filter((r: any) => !r.is_deleted && userData.roles.includes(r.role_id)).map((r: any) => r.role_name).join(', ');
+      .filter((r: any) => !r.is_deleted && this.user.roles.includes(r.role_id)).map((r: any) => r.role_name).join(', ');
       this.profileForm.patchValue({ 
       firstName : this.user.first_name,
       lastName : this.user.last_name,
@@ -87,14 +84,12 @@ ngOnInit() {
   }
 
   onSubmit() {
-    console.log(this.profileForm.value);
     this.usersService.updateUser(this.user.user_email, {
       first_name: this.profileForm.value.firstName,
       last_name: this.profileForm.value.lastName,
-    }).subscribe((res) => {
-      console.log(res);
-      this.user = res;
-      localStorage.setItem('user', JSON.stringify(res));
+    }).subscribe(({ first_name, last_name }: any) => {
+      this.authService.changeUser({ first_name, last_name });
+      this.user = this.authService.getUser();
       this.isEditing = false;
       this.profileForm.disable();
     });

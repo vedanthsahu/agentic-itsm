@@ -58,17 +58,10 @@ export class LoginComponent implements OnDestroy{
     }
     this.subscription.add(
      this.authService.login(obj).subscribe({
-      next: (res) => {
-        this.authService.setUser(res);
-        localStorage.setItem('user', JSON.stringify(res.user));
-        localStorage.setItem('permissions', JSON.stringify(res.user.permissions));
-        localStorage.setItem('access_token',res.access_token);
-      },
       error: (err) => {
         alert(err.error.message)
       },
       complete: () => {
-        this.authService.userLoggedIn.next(true);
         this.router.navigate(['/dashboard']);
       },
     })

@@ -1,29 +1,34 @@
-import { Injectable } from '@angular/core';
-import {
-  HttpRequest,
-  HttpHandler,
-  HttpEvent,
-  HttpInterceptor,
-} from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Injectable, Injector } from '@angular/core';
+import { HttpErrorResponse, HttpEvent, HttpHandler, HttpInterceptor, HttpRequest } from '@angular/common/http';
+import { catchError, Observable, switchMap, throwError } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import { AuthService } from '../services/auth.service';
 
+/** When the short-lived login has expired, continues the session once and repeats the request. */
 @Injectable()
 export class AuthInterceptor implements HttpInterceptor {
-  constructor() {}
-  intercept(
-    req: HttpRequest<unknown>,
-    next: HttpHandler
-  ): Observable<HttpEvent<unknown>> {
-    // Inject the current `AuthService` and use it to get an authentication token:
-    const accessToken: string = localStorage.getItem('access_token') || '';
-    // Clone the request to add the authentication header.
-    if (true) {
-      const newReq = req.clone({
-        headers: req.headers.append('Authorization', `Bearer ${accessToken}`),
-      });
-      return next.handle(newReq);
-    }
+  // AuthService needs HttpClient, which needs this class, so it is only looked up later
+  constructor(private injector: Injector) {}
 
-    return next.handle(req);
+  intercept(request: HttpRequest<unknown>, next: HttpHandler): Observable<HttpEvent<unknown>> {
+    return next.handle(request).pipe(
+      catchError((error: HttpErrorResponse) => {
+        if (error.status !== 401 || !needsLogin(request.url)) return throwError(() => error);
+        const auth = this.injector.get(AuthService);
+        return auth.refresh().pipe(
+          switchMap((continued) => {
+            if (continued) return next.handle(request);
+            auth.sessionEnded();
+            return throwError(() => error);
+          }),
+        );
+      }),
+    );
   }
+}
+
+/** For the login steps themselves, 401 means something else, such as a wrong password. */
+function needsLogin(url: string) {
+  const { nodeApiUrl } = environment;
+  return url.startsWith(`${nodeApiUrl}/`) && (!url.startsWith(`${nodeApiUrl}/auth/`) || url === `${nodeApiUrl}/auth/me`);
 }

@@ -52,8 +52,7 @@ export class SidebarComponent implements OnInit {
     private roleAccessService: RoleAccessService
   ) {}
   ngOnInit(): void {
-    const userData = localStorage.getItem('user');
-    this.loggedInUser = userData ? JSON.parse(userData) : null;
+    this.loggedInUser = this.authService.getUser();
     this.userRole = this.loggedInUser?.roles?.[0];
     // Navigate to /superadmin if user role is Super Admin
     if (this.userRole === 'super_admin') {

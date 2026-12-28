@@ -23,7 +23,6 @@ import { MenuModule } from 'primeng/menu';
 import { MenuItem } from 'primeng/api';
 import { TableColumn } from './table-column.interface';
 import { AVATAR_GRADIENTS } from '../initials/gradient.constant'
-import { AuthService } from '../../../core/services/auth.service';
 import { InitialsComponent } from '../initials/initials.component';
 
 @Component({
@@ -68,7 +67,7 @@ export class TableComponent implements OnInit, OnDestroy {
   currentPage: number = 1;
   tableData: any[] = [];
   destroy$: Subject<void> = new Subject<void>();
-  loading: boolean = true;
+  loading = false;
   selectedItems: any[] = [];
   selectedRows: any[] = [];
   skeletalTableRows = Array.from({ length: 7 }, () => ({}));
@@ -83,9 +82,7 @@ export class TableComponent implements OnInit, OnDestroy {
   }
 
   constructor(
-    private authService: AuthService,
     // private downloadService: DownloadService,
-    private readonly cdr: ChangeDetectorRef,
     private router: Router,
     private cd: ChangeDetectorRef,
   ) {}
@@ -97,12 +94,6 @@ export class TableComponent implements OnInit, OnDestroy {
         this.clearSelection();
       }
     });
-    this.authService.loading$
-      .pipe(takeUntil(this.destroy$))
-      .subscribe((loading) => {
-        this.loading = loading;
-        this.cdr.detectChanges();
-      });
   }
 
   ngOnChanges() {

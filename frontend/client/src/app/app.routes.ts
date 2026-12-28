@@ -2,7 +2,6 @@ import { Routes } from '@angular/router';
 import { ForgotPasswordComponent } from './features/auth/forgot-password/forgot-password.component';
 import { authGuard } from './core/guards/auth.guard';
 import { noAuthGuard } from './core/guards/no-auth.guard';
-import { roleGuard } from './core/guards/role.guard';
 
 export const routes: Routes = [
   {
@@ -120,7 +119,7 @@ export const routes: Routes = [
   },
   {
     path: 'admin',
-    // canActivate: [authGuard],
+    canActivate: [authGuard],
     loadComponent: () =>
       import('./features/manage/manage.component').then(
         (m) => m.ManageComponent

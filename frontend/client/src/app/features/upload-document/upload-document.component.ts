@@ -25,7 +25,7 @@ import { DocumentCategoryService } from '../../core/services/document-category.s
     FormsModule,
     HeaderComponent,
   ],
-  providers: [MessageService, AuthService],
+  providers: [MessageService],
   templateUrl: './upload-document.component.html',
   styleUrl: './upload-document.component.scss',
 })
@@ -52,8 +52,7 @@ export class UploadDocumentComponent {
   ) {}
 
   ngOnInit(): void {
-    const userData = JSON.parse(localStorage.getItem('user') || '{}');
-    this.user = userData;
+    this.user = this.authService.getUser() ?? {};
     this.getDocumentsData();
     this.getAlldocCategories();
   }
@@ -124,9 +123,6 @@ export class UploadDocumentComponent {
 
   uploadFiles(): void {
     this.uploading = true;
-
-    const userData = localStorage.getItem('user');
-    this.user = userData ? JSON.parse(userData) : null;
 
     // Fetch existing document info first
     this.documentsService.getDocumentsInfo().subscribe({

@@ -9,6 +9,7 @@ import { DialogComponent } from '../../../../shared/components/dialog/dialog.com
 import { TableComponent } from '../../../../shared/components/table/table.component';
 import { DocumentCategoryService } from '../../../../core/services/document-category.service';
 import { PermissionService } from '../../../../core/services/permission.service';
+import { AuthService } from '../../../../core/services/auth.service';
 
 @Component({
   selector: 'app-doc-category',
@@ -34,12 +35,12 @@ export class DocCategoryComponent {
     private toastService: ToastService,
     private confirmationService: ConfirmationService,
     private documentCategoryService: DocumentCategoryService,
-    private permissionService: PermissionService
+    private permissionService: PermissionService,
+    private authService: AuthService
   ) {}
 
   ngOnInit(): void {
-    const userData = JSON.parse(localStorage.getItem('user') || '{}');
-    this.user = userData;
+    this.user = this.authService.getUser() ?? {};
     this.getAlldocCategories();
   }
 

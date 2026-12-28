@@ -43,11 +43,9 @@ describe('UploadDocumentComponent', () => {
       messages = [];
       const messageService = fixture.debugElement.injector.get(MessageService);
       spyOn(messageService, 'add').and.callFake((message: any) => messages.push(message));
-      localStorage.setItem('user', JSON.stringify({ tenant_id: 't', user_email: 'e@example.com' }));
       component.selectedFiles = [new File([], 'a.txt')];
       component.selectedCategory = ['doc_hr'];
       component.uploadFiles();
-      localStorage.removeItem('user');
     }
 
     it('does not reuse the categories for the next files', () => {
