@@ -74,6 +74,19 @@ def test_invalid_input_is_rejected():
         m.mean_metrics([])
 
 
+def test_pooled_recall_weighs_every_relevant_document_and_the_mean_every_question():
+    many = {str(i): 1 for i in range(12)}
+    pairs = [(["a", "b", "x"], {"a": 1, "b": 1, "c": 1, "d": 1}), (["0", "x", "y"], many)]
+    assert np.mean([m.recall_at_k(r, g, 3) for r, g in pairs]) == pytest.approx((2 / 4 + 1 / 12) / 2)
+    assert m.pooled_recall_at_k(pairs, 3) == pytest.approx(3 / 16)
+
+
+def test_recall_ceiling_is_the_score_of_a_perfect_search():
+    grades = [{"a": 1, "b": 1, "c": 2, "d": 1, "z": 0}, {str(i): 1 for i in range(12)}]
+    assert m.recall_ceiling_at_k(grades, 3) == pytest.approx({"macro": (3 / 4 + 3 / 12) / 2, "micro": 6 / 16})
+    assert m.recall_ceiling_at_k([{"a": 1}], 3) == {"macro": 1.0, "micro": 1.0}
+
+
 # --- dataset ---
 
 def write(tmp_path, queries, corpus=({"doc_id": "d1", "text": "t"},)):
@@ -189,6 +202,9 @@ def test_runner_end_to_end(tmp_path):
     assert results["plain"]["metrics"]["mrr"] == 0.5
     assert results["reranked"]["metrics"]["mrr"] == 1
     assert "rerank_ms" in results["reranked"]["latency"]
+    assert results["plain"]["rankings"] == {GOOD["query_id"]: ["b", "a"]}
+    assert results["plain"]["metrics"]["micro_recall@1"] == 0
+    assert results["reranked"]["metrics"]["micro_recall@1"] == 1
     report = {"meta": {"dataset": "d", "split": "dev", "queries": 1, "timestamp": "now",
                        "verified_by": ["tester"], "baseline": "plain"},
               "results": results, "comparison": compare(results, "plain", ["mrr"])}

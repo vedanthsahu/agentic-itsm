@@ -18,7 +18,7 @@ from typing import Callable, Dict, List, Sequence
 import numpy as np
 
 from evaluation.dataset import GoldenQuery
-from evaluation.metrics import evaluate_query, mean_metrics
+from evaluation.metrics import dedupe, evaluate_query, mean_metrics, pooled_recall_at_k
 from evaluation.retrievers import mmr, rrf, weighted_sum
 
 
@@ -122,8 +122,11 @@ class Runner:
             latency["mmr_ms"] = percentiles(ms)
         rows = [evaluate_query([d for d, _ in r], q.relevant, self.ks, aspects=q.aspects)
                 for q, r in zip(self.queries, ranked)]
+        pairs = [([d for d, _ in r], q.relevant) for q, r in zip(self.queries, ranked)]
+        metrics = {**mean_metrics(rows), **{f"micro_recall@{k}": pooled_recall_at_k(pairs, k) for k in self.ks}}
         self.log(f"{name}: done in {time.perf_counter() - started:.1f}s")
-        return {"config": system, "metrics": mean_metrics(rows), "latency": latency,
+        return {"config": system, "metrics": metrics, "latency": latency,
+                "rankings": {q.query_id: dedupe(r)[: max(self.ks)] for q, (r, _) in zip(self.queries, pairs)},
                 "empty_results": sum(not r for r in ranked),
                 "per_query": {q.query_id: row for q, row in zip(self.queries, rows)}}
 
@@ -138,13 +141,18 @@ def compare(results: Dict[str, dict], baseline: str, metrics: Sequence[str]) -> 
 
 def to_markdown(report: dict) -> str:
     meta, results = report["meta"], report["results"]
-    columns = ["ndcg@10", "mrr", "precision@3", "recall@3", "f1@3", "hit_rate@3", "recall@10", "recall@20",
+    columns = ["ndcg@10", "mrr", "precision@3", "recall@3", "micro_recall@3", "f1@3", "hit_rate@3", "recall@10", "recall@20",
                "context_precision@3", "aspect_recall@3"]
     columns = [c for c in columns if c in next(iter(results.values()))["metrics"]]
     lines = [f"# {meta['dataset']} / {meta['split']}: {meta['queries']} queries", "",
-             f"Measured {meta['timestamp']}. Relevance judged by: {', '.join(meta['verified_by'])}.", "",
-             "| System | " + " | ".join(columns) + " | retrieval p50/p95 ms | rerank p50/p95 ms |",
-             "|---" * (len(columns) + 3) + "|"]
+             f"Measured {meta['timestamp']}. Relevance judged by: {', '.join(meta['verified_by'])}.", ""]
+    if meta.get("recall_ceiling@3"):
+        ceiling = meta["recall_ceiling@3"]
+        lines += [f"A perfect search would reach recall@3 {ceiling['macro']:.4f} and micro_recall@3 "
+                  f"{ceiling['micro']:.4f}, because questions can have more than 3 relevant documents.", ""]
+    lines += [
+        "| System | " + " | ".join(columns) + " | retrieval p50/p95 ms | rerank p50/p95 ms |",
+        "|---" * (len(columns) + 3) + "|"]
     for name, res in results.items():
         cells = [f"{res['metrics'][c]:.4f}" for c in columns]
         for stage in ("retrieval_ms", "rerank_ms"):

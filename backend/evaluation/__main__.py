@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 from evaluation.dataset import PUBLIC, add_typo, fetch_public, load_dataset
+from evaluation.metrics import recall_ceiling_at_k
 from evaluation.runner import Runner, compare, to_markdown
 
 HERE = Path(__file__).parent
@@ -88,6 +89,7 @@ def cmd_run(args):
             "bm25_backend": "elasticsearch" if args.es_url else "in-memory (no fuzziness)",
             "embedding_model": config.EMBEDDING_MODEL, "reranker_model": config.RERANKER_MODEL,
             "machine": f"{platform.system()} {platform.processor()}", "baseline": baseline,
+            "recall_ceiling@3": recall_ceiling_at_k([q.relevant for q in queries], 3),
         },
         "results": results,
         "comparison": compare(results, baseline, metrics),

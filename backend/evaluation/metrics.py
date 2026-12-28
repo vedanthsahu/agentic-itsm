@@ -36,6 +36,20 @@ def recall_at_k(ranked, grades, k, min_grade=1) -> float:
     return _hits(ranked, grades, k, min_grade) / total if total else 0.0
 
 
+def pooled_recall_at_k(pairs, k, min_grade=1) -> float:
+    """Micro recall over (ranked, grades) pairs: all found / all relevant documents. A question with
+    many relevant documents weighs more here than in the mean of `recall_at_k` (macro recall)."""
+    total = sum(len(_relevant(grades, min_grade)) for _, grades in pairs)
+    return sum(_hits(ranked, grades, k, min_grade) for ranked, grades in pairs) / total if total else 0.0
+
+
+def recall_ceiling_at_k(all_grades, k, min_grade=1) -> Dict[str, float]:
+    """Recall of a perfect search. Below 1 when questions have more than k relevant documents."""
+    pairs = [(sorted(_relevant(g, min_grade)), g) for g in all_grades]
+    return {"macro": sum(recall_at_k(r, g, k, min_grade) for r, g in pairs) / len(pairs),
+            "micro": pooled_recall_at_k(pairs, k, min_grade)}
+
+
 def f1_at_k(ranked, grades, k, min_grade=1) -> float:
     p = precision_at_k(ranked, grades, k, min_grade)
     r = recall_at_k(ranked, grades, k, min_grade)
