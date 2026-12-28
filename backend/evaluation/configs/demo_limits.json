@@ -1,0 +1,4 @@
+{
+  "app_documents": {"precision@3": 0.88, "recall@3": 0.49, "aspect_recall@3": 0.54},
+  "dense_rerank": {"ndcg@10": 0.82, "recall@20": 0.90}
+}

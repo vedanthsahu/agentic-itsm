@@ -12,6 +12,7 @@ from pathlib import Path
 
 from evaluation.dataset import PUBLIC, add_typo, fetch_public, load_dataset
 from evaluation.metrics import recall_ceiling_at_k
+from evaluation.reports import below_limits, origin
 from evaluation.runner import Runner, compare, to_markdown
 
 HERE = Path(__file__).parent
@@ -60,6 +61,8 @@ def cmd_run(args):
     if baseline not in systems:
         raise SystemExit(f"baseline '{baseline}' is not among the systems being run")
 
+    limits = json.loads(Path(args.limits).read_text(encoding="utf-8")) if args.limits else None
+
     kinds = {s["type"] for system in systems.values() for s in system["sources"]}
     local = bool(kinds & {"bm25", "dense", "app_documents"}) or any(
         s.get("rerank_depth") or s.get("mmr") for s in systems.values())
@@ -88,7 +91,8 @@ def cmd_run(args):
             "timestamp": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
             "bm25_backend": "elasticsearch" if args.es_url else "in-memory (no fuzziness)",
             "embedding_model": config.EMBEDDING_MODEL, "reranker_model": config.RERANKER_MODEL,
-            "machine": f"{platform.system()} {platform.processor()}", "baseline": baseline,
+            "machine": f"{platform.system()} {platform.processor()}", "baseline": baseline, "config": Path(args.config).name,
+            "origin": origin(args.dataset, [config.EMBEDDING_MODEL, config.RERANKER_MODEL]),
             "recall_ceiling@3": recall_ceiling_at_k([q.relevant for q in queries], 3),
         },
         "results": results,
@@ -103,6 +107,11 @@ def cmd_run(args):
         out.with_suffix(".json").write_text(json.dumps(report), encoding="utf-8")
         out.with_suffix(".md").write_text(text, encoding="utf-8")
     print(text)
+    if limits is not None:
+        problems = below_limits(results, limits)
+        if problems:
+            raise SystemExit("LIMITS NOT MET\n" + "\n".join(problems))
+        print("All limits met.")
 
 
 def cmd_generate(args):
@@ -121,7 +130,7 @@ def cmd_generate(args):
 
 
 def cmd_answers(args):
-    from evaluation.answers import JUDGES, answers_to_markdown, evaluate_answers, judge_quality, load_answers
+    from evaluation.answers import JUDGES, NliJudge, answers_to_markdown, evaluate_answers, judge_quality, load_answers
     dataset = load_dataset(args.dataset)
     corpus = dataset.corpus
     answers = load_answers(args.answers or Path(args.dataset) / "answers.jsonl", corpus, args.split)
@@ -131,7 +140,8 @@ def cmd_answers(args):
     judges = [] if recorded[0] and all("answer" not in a for a in answers) else [
         JUDGES[name]() if args.threshold is None else JUDGES[name](args.threshold) for name in args.judge]
     meta = {"dataset": Path(args.dataset).name, "split": args.split or "all",
-            "timestamp": dt.datetime.now().astimezone().isoformat(timespec="seconds")}
+            "timestamp": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
+            "origin": origin(args.dataset, [NliJudge.MODEL] if any(j.name == "nli" for j in judges) else [])}
     if recorded[0]:
         from evaluation.app_answers import app_answers_to_markdown, context_recall, evaluate_app_answers
         meta["records"], context = len(answers), context_recall(answers, dataset.queries)
@@ -199,6 +209,7 @@ def main(argv=None):
     p.add_argument("--es-index", default="itsm_eval")
     p.add_argument("--milvus-filter", default="")
     p.add_argument("--out", help="output path without extension; writes .json and .md")
+    p.add_argument("--limits", help="JSON file {system: {metric: lowest allowed score}}; exit with an error below it")
     p.set_defaults(fn=cmd_run)
 
     p = sub.add_parser("generate", help="run the app's own answer code on the questions and record context and answers")
