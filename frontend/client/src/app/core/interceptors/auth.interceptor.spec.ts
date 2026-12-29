@@ -104,13 +104,38 @@ describe('login in the web client', () => {
     expect(auth.isAuthenticated()).toBeTrue();
   });
 
-  it('does not repeat a wrong password or a request to the AI API', () => {
+  it('continues the session for the AI API too', () => {
+    login();
+    const ask = () => server.expectOne(`${environment.apiUrl}/ask`);
+    let result: any;
+    http.post(`${environment.apiUrl}/ask`, { question: 'q' }).subscribe((body) => (result = body));
+    ask().flush({}, { status: 401, statusText: '' });
+    answer('/auth/refresh', { user });
+    ask().flush('answer');
+    expect(result).toBe('answer');
+  });
+
+  it('renews or ends the login when a page asks for a check', () => {
+    login();
+    auth.checkLogin();
+    answer('/auth/me', {}, 401);
+    answer('/auth/refresh', { user });
+    answer('/auth/me', { user });
+    expect(auth.isAuthenticated()).toBeTrue();
+
+    auth.checkLogin();
+    answer('/auth/me', {}, 503);
+    expect(auth.isAuthenticated()).toBeTrue();
+
+    auth.checkLogin();
+    answer('/auth/me', {}, 401);
+    answer('/auth/refresh', {}, 401);
+    expect(navigate).toHaveBeenCalledOnceWith(['/auth/login']);
+  });
+
+  it('does not repeat a wrong password', () => {
     auth.login({ loginId: 'ann', password: 'wrong' }).subscribe({ error: () => null });
     answer('/auth/login', {}, 401);
-    http.get(`${environment.apiUrl}/ask`).subscribe({ error: () => null });
-    const request = server.expectOne(`${environment.apiUrl}/ask`);
-    expect(request.request.headers.has('Authorization')).toBeFalse();
-    request.flush({}, { status: 401, statusText: '' });
   });
 
   it('logs out only when the server confirms it', () => {

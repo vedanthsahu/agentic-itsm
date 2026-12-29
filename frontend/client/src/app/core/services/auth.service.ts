@@ -64,6 +64,11 @@ export class AuthService {
     return this.refreshing$;
   }
 
+  /** For voice, whose connection does not say why it was refused. Renews the login, or opens the login page if it is over. */
+  checkLogin(): void {
+    this.http.get(`${this.baseUrl}/me`).subscribe({ error: () => null });
+  }
+
   register(data: any): Observable<any> {
     return this.http.post<any>(`${this.baseUrl}/register`, data);
   }

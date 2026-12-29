@@ -1,5 +1,8 @@
 import { execFileSync } from 'child_process';
+import { createPublicKey } from 'crypto';
+import * as jwt from 'jsonwebtoken';
 import { join } from 'path';
+import { LoginTokens } from '../../auth/login-tokens';
 import { checkSettings } from './settings';
 
 // What the script prints for a new .env file
@@ -14,6 +17,18 @@ const good = {
   MONGO_URI: 'mongodb://localhost:27017/agentic_itsm',
   ...created,
 };
+
+describe('public-key.mjs', () => {
+  it('prints the public half of the login key for the AI API', () => {
+    const script = join(__dirname, '../../../scripts/public-key.mjs');
+    const printed = execFileSync(process.execPath, [script], { encoding: 'utf8', env: { ...process.env, ...created } }).trim();
+    expect(printed).toMatch(/^LOGIN_PUBLIC_KEY=/);
+    const publicKey = createPublicKey({
+      key: Buffer.from(printed.slice('LOGIN_PUBLIC_KEY='.length), 'base64'), format: 'der', type: 'spki',
+    });
+    expect(jwt.verify(new LoginTokens(created.LOGIN_PRIVATE_KEY).create('u1', 's1'), publicKey)).toMatchObject({ sid: 's1' });
+  });
+});
 
 describe('checkSettings', () => {
   it('returns complete settings unchanged', () => {

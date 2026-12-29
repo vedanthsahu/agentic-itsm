@@ -1,4 +1,4 @@
-from fastapi import APIRouter, UploadFile, File, HTTPException, Form
+from fastapi import APIRouter, Depends, UploadFile, File, HTTPException, Form
 from typing import List
 import time
 from bson import ObjectId
@@ -11,6 +11,7 @@ from services.embedding_service import store_embeddings
 # get_gridfs_bucket is needed to write back to MongoDB
 from utils.database import get_database, get_gridfs_bucket 
 from utils.errors import log_with_reference
+from utils.login import LoggedInUser, current_user
 from logger import enhanced_logger, log_execution_time
 from config import config
 # from utils.s3_utils import upload_file_to_s3, check_bucket_exists
@@ -26,18 +27,18 @@ def normalize_categories(values: List[str]) -> List[str]:
 @router.post("/upload")
 @log_execution_time(logger_method='info')
 async def upload_files(
-    tenant_id: str = Form(...),
-    email_id: str = Form(...),
     files: List[UploadFile] = File(...),
-    categories: List[str] = Form(...)
+    categories: List[str] = Form(...),
+    user: LoggedInUser = Depends(current_user)
 ):
+    tenant_id = user.tenant_id
     responses = []
     db = get_database()
     loop = asyncio.get_running_loop()
 
     enhanced_logger.info(
         "File upload request received for dual storage (GridFS & S3)",
-        extra_data={"file_count": len(files), "tenant_id": tenant_id, "email_id": email_id}
+        extra_data={"file_count": len(files), "tenant_id": tenant_id, "email_id": user.email}
     )
 
     categories_list = normalize_categories(categories)
@@ -83,7 +84,7 @@ async def upload_files(
             # 5. Update the document GridFS created with our additional metadata (S3 info, category, etc.).
             file_metadata_update = {
                 "tenant_id": tenant_id,
-                "email_id": email_id,
+                "email_id": user.email,
                 "category": category,
                 "s3_key": "Temp disabled",
                 "s3_bucket": config.PARENT_BUCKET_NAME,

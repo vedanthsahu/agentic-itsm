@@ -1,6 +1,6 @@
 # Setup
 
-Last updated: 2026-12-28.
+Last updated: 2026-12-29.
 
 On 2026-12-25 both APIs were started on Windows with real MongoDB and Elasticsearch and fake OpenAI and ServiceNow servers.
 The Compose file for the databases has not been run, because Docker is not installed there.
@@ -32,7 +32,8 @@ also run on Bedrock, so check that they work before relying on them. `SKIP_GUARD
 
 From `backend/`:
 
-1. Copy `.env.example` to `.env` and fill it in. Git ignores `.env`.
+1. Copy `.env.example` to `.env` and fill it in. Git ignores `.env`. The API does not start without `LOGIN_PUBLIC_KEY`: set up the
+   [admin API](#admin-api-and-web-client) first, then run `npm run --silent public-key` in `frontend/server/` to print it.
 2. `uv sync --locked`. If Windows reports that a path is too long, use a short one: `$env:UV_PROJECT_ENVIRONMENT='D:\gv'`.
 3. `uv run uvicorn main:app --reload --port 8000`
 4. Open `http://localhost:8000/health/ready`. It shows which services answer. `/health` only shows that the API runs.
@@ -55,22 +56,25 @@ From `frontend/`:
 5. `npm run install:client`, then `npm run start:client:local`. Open `http://localhost:4200`, not `127.0.0.1`: logins only work from
    the address in `APP_URL`.
 
+**Everyone who already has a `backend/.env`** must add `LOGIN_PUBLIC_KEY`. If logs are turned into tickets, also add `LOG_INGEST_KEY`
+and let the log forwarder send it as `Authorization: Bearer <key>`. `CORS_ORIGINS` is no longer used.
+
 **Everyone who already has a `server/.env`** must add `LOGIN_PRIVATE_KEY` and log in once more. `EXPIRES_IN`, `SSO_SERVER_URL` and
 `SSO_REDIRECT_URL` are no longer used. Single sign-on is switched off until it is rebuilt with OpenID Connect.
 
 ### On a server
 
-- The web client and the admin API must share one address. Let a reverse proxy send `/api` to the admin API and everything
-  else to the web client. `client/proxy.conf.json` does this during development.
-- Set `APP_URL` to that address. It must use `https`.
+- The web client and both APIs must share one address. Let a reverse proxy send `/api` to the admin API, `/ai` to the AI API and
+  everything else to the web client. It must remove `/ai` from the path but keep `/api`, and pass on WebSocket connections for
+  voice. `client/proxy.conf.json` does this during development.
+- Set `APP_URL` to that address in both `.env` files. It must use `https`.
+- After replacing `LOGIN_PRIVATE_KEY`, update `LOGIN_PUBLIC_KEY` too.
 - Set `TRUST_PROXY` to the number of proxies. Otherwise all visitors share one login limit.
-- The address of the AI API in `client/src/environments/` is a placeholder (`example.com`). Set your own, and allow your web
-  address in `backend/main.py`.
 
 ## Before production
 
 - Wait for stage 1 of the [roadmap](ROADMAP.md): access control is not finished.
 - Follow "On a server" above.
-- Keep secrets in a secrets manager. Allow only the exact frontend addresses in the CORS list in `main.py`.
+- Keep secrets in a secrets manager.
 - Point the monitoring to `/health/ready`.
 - Define backups, retention and restore steps for MongoDB, Milvus, Elasticsearch and Neo4j.

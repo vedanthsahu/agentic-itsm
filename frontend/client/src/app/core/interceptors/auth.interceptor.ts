@@ -29,6 +29,7 @@ export class AuthInterceptor implements HttpInterceptor {
 
 /** For the login steps themselves, 401 means something else, such as a wrong password. */
 function needsLogin(url: string) {
-  const { nodeApiUrl } = environment;
+  const { apiUrl, nodeApiUrl } = environment;
+  if (url.startsWith(`${apiUrl}/`)) return true;
   return url.startsWith(`${nodeApiUrl}/`) && (!url.startsWith(`${nodeApiUrl}/auth/`) || url === `${nodeApiUrl}/auth/me`);
 }

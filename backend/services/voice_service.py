@@ -38,7 +38,7 @@ async def transcribe_audio(file: UploadFile):
         raise
 
 @log_execution_time(logger_method='info')
-async def voice_search_question(question: str, session_id: str = None):
+async def voice_search_question(question: str, session_id: str, user_email: str):
     """Handle voice search question with TTS response."""
     enhanced_logger.info(f"Performing voice search for question: '{question}'")
     try:
@@ -49,8 +49,7 @@ async def voice_search_question(question: str, session_id: str = None):
         session_id = session_id or str(ObjectId())
         
         # Get chat history for this session (default to ASK model_enum)
-        # Note: user_email not available in this function, will use defaults
-        chat_history = get_chat_history(session_id, ChatModelEnum.ASK.value, is_new_chat=False, user_email=None)
+        chat_history = get_chat_history(session_id, ChatModelEnum.ASK.value, is_new_chat=False, user_email=user_email)
         await chat_history.load()
         
         # Generate answer with chat history

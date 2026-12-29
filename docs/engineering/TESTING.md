@@ -16,7 +16,10 @@ Run from `backend/`: `python -m pytest tests -q`
 | `tests/test_outages.py` | Behaviour when Milvus, an agent or ServiceNow is down; readiness; guardrail settings |
 | `tests/test_auto_incidents.py` | One ticket per repeated log message |
 | `tests/test_upload.py` | File categories and failed uploads |
-| `tests/test_app_start.py` | The whole API can be loaded. Skipped if `atlassian` is not installed |
+| `tests/test_login.py` | Which logins, websites and keys are accepted |
+| `tests/test_person_from_login.py` | Endpoints work for the logged-in person, whatever the request says |
+| `tests/test_voice_login.py` | Voice calls over a real connection: who may call, and when a call ends |
+| `tests/test_app_start.py` | The whole API can be loaded, and no route answers without a login. Skipped if `atlassian` is not installed |
 | `tests/test_orchestrator.py` | Routing of the multi-agent graph, with fake agents and a fake LLM |
 | `tests/test_incident_query.py` | The default incident query and the optional exact-match boost |
 | `tests/test_known_issues.py` | Reproductions of known bugs (`xfail`), and the current fallback behaviour of the reranker and LLM filter |
@@ -46,7 +49,7 @@ from login to logout. These tests are skipped unless
 
 ## Not covered
 
-- Most API endpoints, file readers, the chunker, voice, Graph RAG, Confluence, CloudWatch, Guardrails and ticket creation.
+- Most API endpoints, file readers, the chunker, voice conversations, Graph RAG, Confluence, CloudWatch, Guardrails and ticket creation.
 - Real Milvus, MongoDB, Neo4j, ServiceNow, Confluence, AWS or OpenAI behaviour. MongoDB and Elasticsearch were tried by hand on 2026-12-25.
 - LLM steps: classification, query rewriting, keyword extraction and answer quality.
 - Most behaviour of the web client, except login, voice and uploads.

@@ -1,12 +1,13 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from utils.database import get_database
+from utils.login import LoggedInUser, current_user
  
 router = APIRouter()
  
 @router.get("/doc-category")
-async def get_doc_categories(tenant_id: str):
+async def get_doc_categories(user: LoggedInUser = Depends(current_user)):
     """
-    Return all document categories for a given tenant.
+    Return all document categories of the person's tenant.
     Example response:
     {
         "category": [
@@ -19,9 +20,8 @@ async def get_doc_categories(tenant_id: str):
     }
     """
     db = get_database()
-    print(db)
    
-    doc = await db.category.find_one({"tenantId": tenant_id})
+    doc = await db.category.find_one({"tenantId": user.tenant_id})
    
     if not doc:
         raise HTTPException(status_code=404, detail="Tenant categories not found")

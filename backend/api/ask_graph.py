@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from typing import Optional
 from bson import ObjectId
 import time
@@ -8,6 +8,7 @@ from utils.chat_history import get_chat_history
 from utils.custom_chat_history import ChatModelEnum
 from services.graph_rag_service import generate_answer_from_graph_question
 from logger import enhanced_logger, log_execution_time
+from utils.login import LoggedInUser, current_user
 
 router = APIRouter()
 
@@ -22,17 +23,17 @@ router = APIRouter()
 
 @router.post("/ask_graph")
 @log_execution_time(logger_method='info')
-async def ask_graph_question(request: QuestionRequest):
+async def ask_graph_question(request: QuestionRequest, user: LoggedInUser = Depends(current_user)):
     """Ask a question and get an answer based on the graph database."""
     session_id = request.session_id or str(ObjectId())
-    enhanced_logger.info(f"Received graph question from user '{request.user_email}' for session_id: {session_id}")
+    enhanced_logger.info(f"Received graph question from user '{user.email}' for session_id: {session_id}")
     
     try:
         # 1. Get the base security filter expression for the user (placeholder)
-        # security_filter = await get_user_permissions_filter(request.user_email)
+        # security_filter = await get_user_permissions_filter(user.email)
         
         # Get chat history for this session
-        chat_history = get_chat_history(session_id, ChatModelEnum.ASK_GRAPH, is_new_chat=request.is_new_chat, user_email=request.user_email)
+        chat_history = get_chat_history(session_id, ChatModelEnum.ASK_GRAPH, is_new_chat=request.is_new_chat, user_email=user.email)
         await chat_history.load()
         
         # Generate answer from the graph database

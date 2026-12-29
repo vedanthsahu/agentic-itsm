@@ -1,6 +1,4 @@
-from fastapi import APIRouter, HTTPException, Depends
-from fastapi.security import OAuth2PasswordBearer
-from jose import jwt, JWTError
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict
 from typing import Optional
 from utils.database import get_database

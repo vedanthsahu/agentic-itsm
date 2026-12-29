@@ -12,6 +12,13 @@ class Config:
     MONGO_DETAILS: str = os.getenv("MONGO_DETAILS", "mongodb://localhost:27017")
     DB_NAME: str = os.getenv("DB_NAME", "agentic_itsm")
     
+    # Login. The admin API signs logins with the private key; this API only checks them.
+    LOGIN_PUBLIC_KEY: str = os.getenv("LOGIN_PUBLIC_KEY", "").strip()
+    # The address people open in the browser. The same value as in frontend/server/.env
+    APP_URL: str = os.getenv("APP_URL") or "http://localhost:4200"
+    # Lets a log forwarder create incidents without a login. Empty = nobody can.
+    LOG_INGEST_KEY: str = os.getenv("LOG_INGEST_KEY", "").strip()
+
     # API Keys
     OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
     DEEPGRAM_API_KEY: str = os.getenv("DEEPGRAM_API_KEY", "")
@@ -49,9 +56,6 @@ class Config:
     # Chat History Configuration
     CHAT_HISTORY_DATABASE: str = os.getenv("CHAT_HISTORY_DATABASE", "agentic_itsm")
     CHAT_HISTORY_COLLECTION: str = os.getenv("CHAT_HISTORY_COLLECTION", "conversations")
-    
-    # CORS Configuration
-    CORS_ORIGINS: list = os.getenv("CORS_ORIGINS", "http://localhost:4200,https://app.example.com").split(",")
     
     # LangSmith Configuration
     LANGSMITH_TRACING: bool = os.getenv("LANGSMITH_TRACING", "true").lower() == "true"

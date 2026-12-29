@@ -13,7 +13,7 @@ const REPLY_SAMPLE_RATE = 24000;
 const SOCKET_EVENTS = [
   'connect', 'connected', 'user_speech_start', 'user_transcription', 'processing_started',
   'answer_text', 'tts_started', 'audio_chunk', 'stop_audio_playback', 'listening_ready',
-  'call_ended', 'error', 'disconnect',
+  'call_ended', 'error', 'disconnect', 'connect_error',
 ];
 
 @Component({
@@ -32,7 +32,6 @@ export class VoiceSupportComponent implements OnInit, OnDestroy {
 
   sessionId = '';
   socketId = '';
-  userEmail = '';
 
   chatLog: { type: string; text: string }[] = [];
 
@@ -64,7 +63,6 @@ export class VoiceSupportComponent implements OnInit, OnDestroy {
       take(1),
       tap((user) => {
         this.user = user
-        this.userEmail = this.user.user_email
         this.sessionId = this.user.session_id
         this.connect()
       })
@@ -79,7 +77,6 @@ export class VoiceSupportComponent implements OnInit, OnDestroy {
   connect() {
     if (!this.socket.ioSocket?.connected) {
       this.socket.ioSocket.auth = {
-        user_email: this.user?.user_email ?? '',
         session_id: this.user?.session_id ?? ''
       }
       this.socket.connect();
@@ -159,10 +156,15 @@ export class VoiceSupportComponent implements OnInit, OnDestroy {
       this.updateStatus('error', 'Error');
     });
 
-    this.socket.on('disconnect', () => {
+    // Often the short-lived login has expired. Once it is renewed, the next automatic attempt succeeds.
+    this.socket.on('connect_error', () => this.authService.checkLogin());
+
+    this.socket.on('disconnect', (reason: string) => {
       this.stopListening();
       this.updateStatus('idle', 'Disconnected');
       this.addSystemMsg('❌ Disconnected')
+      // The server ends a call when the login has ended
+      if (reason === 'io server disconnect') this.authService.checkLogin();
     });
   }
 

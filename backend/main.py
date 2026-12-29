@@ -1,5 +1,4 @@
 from fastapi import FastAPI, HTTPException, Body
-from fastapi.middleware.cors import CORSMiddleware
 import asyncio
 
 # Import your application components
@@ -27,6 +26,7 @@ from api.raise_exception_api import add_error_simulation
 from api.health import router as health_router
 
 from utils.errors import add_error_handlers
+from utils.login import LoginCheck, RequireLogin
 from utils.database import connect_to_mongo, close_mongo_connection
 from services.embedding_service import get_retrieval_model
 from utils.llm_service import get_llm
@@ -47,22 +47,7 @@ import logging
 app = FastAPI(title="Agentic ITSM API")
 add_error_handlers(app)
 
-# 2. Add CORS Middleware
-allowed_origins = [
-    "http://localhost:4200",
-    "https://uat.example.com",
-    "https://dev.example.com",
-    "https://app.example.com",
-]
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=allowed_origins,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-    expose_headers=["Content-Disposition"]
-)
-
+# 2. Middleware
 class SocketIODebugMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         # Log all requests to socket.io path for debugging
@@ -81,8 +66,10 @@ class SocketIODebugMiddleware(BaseHTTPMiddleware):
             enhanced_logger.error(f"[HTTP ERROR] Path: {request.url.path}, Error: {e}",exc_info=True)
             raise
 
-# Add this AFTER the CORS middleware
 app.add_middleware(SocketIODebugMiddleware)
+# Added last, so it runs first
+login_check = LoginCheck(config.LOGIN_PUBLIC_KEY, config.APP_URL, config.LOG_INGEST_KEY)
+app.add_middleware(RequireLogin, login=login_check)
 
 # 3. Include all your REST API Routers
 app.include_router(ask_router, tags=["RAG"])
@@ -143,4 +130,4 @@ async def health_check():
     return {"status": "healthy"}
 
 # 6. Mount the Socket.IO app
-mount_socketio_app(app, path="/socket.io")
+mount_socketio_app(app, login_check, path="/socket.io")

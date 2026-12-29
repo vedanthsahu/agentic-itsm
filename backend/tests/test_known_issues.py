@@ -5,6 +5,8 @@ import asyncio
 
 import pytest
 
+from test_person_from_login import ANN
+
 known_bug = lambda issue: pytest.mark.xfail(strict=True, raises=AssertionError, reason=issue)
 
 
@@ -28,7 +30,7 @@ def test_offline_endpoint_applies_the_tenant_filter(monkeypatch):
     monkeypatch.setattr(api, "ensure_milvus_loaded", ready)
     monkeypatch.setattr(api, "get_chat_history", lambda *a, **k: History())
     monkeypatch.setattr(api, "generate_answer_from_question", answer)
-    asyncio.run(api.ask_question(api.QuestionRequest(question="q", user_email="u@example.com")))
+    asyncio.run(api.ask_question(api.QuestionRequest(question="q"), user=ANN))
     assert 'tenant_id == "t1"' in used["filter"]
 
 

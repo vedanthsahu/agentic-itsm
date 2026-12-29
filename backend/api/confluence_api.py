@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from typing import Optional
 from bson import ObjectId
 import time
@@ -8,25 +8,26 @@ from utils.chat_history import get_chat_history
 from utils.custom_chat_history import ChatModelEnum
 from services.rag_confluence_service import generate_answer_from_question
 from logger import enhanced_logger, log_execution_time
+from utils.login import LoggedInUser, current_user
 
 router = APIRouter()
 
 
 @router.post("/confluence-api")
 @log_execution_time(logger_method='info')
-async def ask_confluence_question(request: QuestionRequest):
+async def ask_confluence_question(request: QuestionRequest, user: LoggedInUser = Depends(current_user)):
     """Ask a question and get an answer based on Confluence knowledge base."""
     session_id = request.session_id or str(ObjectId())
     
     enhanced_logger.info(
-        f"Confluence query received | User: {request.user_email} | Session: {session_id}"
+        f"Confluence query received | User: {user.email} | Session: {session_id}"
     )
     
     try:
         enhanced_logger.info(
             "Loading chat history for session context"
         )
-        chat_history = get_chat_history(session_id, ChatModelEnum.ASK_CONFLUENCE, is_new_chat=request.is_new_chat, user_email=request.user_email)
+        chat_history = get_chat_history(session_id, ChatModelEnum.ASK_CONFLUENCE, is_new_chat=request.is_new_chat, user_email=user.email)
         await chat_history.load()
         
         enhanced_logger.info(
