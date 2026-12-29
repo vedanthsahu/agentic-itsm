@@ -16,8 +16,9 @@ import { SocketIoModule, SocketIoConfig } from 'ngx-socket-io';
 import { environment } from '../environments/environment';
 
 const config: SocketIoConfig = {
-  url: environment.apiUrl,
+  url: '/',
   options: {
+    path: `${environment.apiUrl}/socket.io`,
     autoConnect: false,
     transports: ['websocket'],
   }
