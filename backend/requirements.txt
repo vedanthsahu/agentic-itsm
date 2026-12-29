@@ -45,7 +45,7 @@ openpyxl>=3.1.5
 # Utilities
 python-dotenv>=1.1.1
 python-multipart>=0.0.20
-python-jose>=3.5.0
+pyjwt[crypto]>=2.10.1
 passlib>=1.7.4
 pydantic>=2.11.7
 boto3>=1.40.46
