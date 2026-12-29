@@ -1,6 +1,6 @@
 # How it works
 
-An introduction for new developers, based on `main` at commit `7f2370c`. The full reference, with every endpoint and data store,
+An introduction for new developers, based on `main` at commit `b1aa745`. The full reference, with every endpoint and data store,
 is [ARCHITECTURE.md](https://github.com/vedanthsahu/agentic-itsm/blob/main/docs/engineering/ARCHITECTURE.md).
 
 ## The three parts
@@ -11,7 +11,8 @@ is [ARCHITECTURE.md](https://github.com/vedanthsahu/agentic-itsm/blob/main/docs/
 | Admin API (NestJS) | `frontend/server/` | Login, users, tenants, roles and document categories |
 | AI API (FastAPI, LangGraph) | `backend/` | Search, answers, uploads, voice and tickets |
 
-The web client reaches the admin API through its own address, under `/api`, and calls the AI API directly. Both APIs use MongoDB.
+The web client reaches both APIs through its own address: the admin API under `/api` and the AI API under `/ai`. The admin API logs
+people in, and the AI API checks that login. Both use MongoDB.
 
 ## Where answers come from
 
