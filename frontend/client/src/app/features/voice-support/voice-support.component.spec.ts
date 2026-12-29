@@ -25,16 +25,18 @@ describe('VoiceSupportComponent', () => {
   let component: VoiceSupportComponent;
   let fixture: ComponentFixture<VoiceSupportComponent>;
   let socket: FakeSocket;
+  let checkLogin: jasmine.Spy;
 
   const texts = (type: string) => component.chatLog.filter((m) => m.type === type).map((m) => m.text);
 
   beforeEach(async () => {
     socket = new FakeSocket();
+    checkLogin = jasmine.createSpy('checkLogin');
     await TestBed.configureTestingModule({
       imports: [VoiceSupportComponent],
       providers: [
         { provide: Socket, useValue: socket },
-        { provide: AuthService, useValue: { currentUser$: of({ user_email: 'user@example.com', session_id: 's1' }) } },
+        { provide: AuthService, useValue: { currentUser$: of({ user_email: 'user@example.com', session_id: 's1' }), checkLogin } },
       ],
     })
       .overrideComponent(VoiceSupportComponent, { set: { imports: [CommonModule], schemas: [NO_ERRORS_SCHEMA] } })
@@ -58,6 +60,20 @@ describe('VoiceSupportComponent', () => {
     socket.receive('user_transcription', { data: '' });
 
     expect(texts('user')).toEqual([]);
+  });
+
+  it('does not tell the server who is calling, because the login does', () => {
+    expect(socket.ioSocket.auth).toEqual({ session_id: 's1' });
+  });
+
+  it('checks the login when the server refuses or ends the connection', () => {
+    socket.receive('disconnect', 'io client disconnect');
+    socket.receive('disconnect', 'transport close');
+    expect(checkLogin).not.toHaveBeenCalled();
+    socket.receive('disconnect', 'io server disconnect');
+    expect(checkLogin).toHaveBeenCalledTimes(1);
+    socket.receive('connect_error');
+    expect(checkLogin).toHaveBeenCalledTimes(2);
   });
 
   it('does not duplicate messages after reconnecting', () => {

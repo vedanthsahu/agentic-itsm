@@ -68,7 +68,8 @@ class SocketIODebugMiddleware(BaseHTTPMiddleware):
 
 app.add_middleware(SocketIODebugMiddleware)
 # Added last, so it runs first
-app.add_middleware(RequireLogin, login=LoginCheck(config.LOGIN_PUBLIC_KEY, config.APP_URL, config.LOG_INGEST_KEY))
+login_check = LoginCheck(config.LOGIN_PUBLIC_KEY, config.APP_URL, config.LOG_INGEST_KEY)
+app.add_middleware(RequireLogin, login=login_check)
 
 # 3. Include all your REST API Routers
 app.include_router(ask_router, tags=["RAG"])
@@ -129,4 +130,4 @@ async def health_check():
     return {"status": "healthy"}
 
 # 6. Mount the Socket.IO app
-mount_socketio_app(app, path="/socket.io")
+mount_socketio_app(app, login_check, path="/socket.io")

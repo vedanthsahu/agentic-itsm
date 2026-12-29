@@ -115,6 +115,24 @@ describe('login in the web client', () => {
     expect(result).toBe('answer');
   });
 
+  it('renews or ends the login when a page asks for a check', () => {
+    login();
+    auth.checkLogin();
+    answer('/auth/me', {}, 401);
+    answer('/auth/refresh', { user });
+    answer('/auth/me', { user });
+    expect(auth.isAuthenticated()).toBeTrue();
+
+    auth.checkLogin();
+    answer('/auth/me', {}, 503);
+    expect(auth.isAuthenticated()).toBeTrue();
+
+    auth.checkLogin();
+    answer('/auth/me', {}, 401);
+    answer('/auth/refresh', {}, 401);
+    expect(navigate).toHaveBeenCalledOnceWith(['/auth/login']);
+  });
+
   it('does not repeat a wrong password', () => {
     auth.login({ loginId: 'ann', password: 'wrong' }).subscribe({ error: () => null });
     answer('/auth/login', {}, 401);

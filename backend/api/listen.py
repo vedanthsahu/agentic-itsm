@@ -4,7 +4,6 @@ import json
 import base64
 import traceback
 from typing import Dict, Optional
-from urllib.parse import parse_qs
 
 import websockets
 import socketio
@@ -16,13 +15,14 @@ from utils.chat_history import get_chat_history
 from utils.custom_chat_history import ChatModelEnum
 from services.milvus_service import ensure_milvus_loaded
 from logger import enhanced_logger
-from utils.database import get_database
+from utils.login import LoggedInUser, LoginCheck
 
 # ============================================================================
 # 1. CONFIGURATION
 # ============================================================================
 
-CORS_ALLOWED_ORIGINS = ['*']
+# How often a running call checks that its login has not ended
+LOGIN_CHECK_SECONDS = 10
 
 # OpenAI Realtime Config
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
@@ -41,13 +41,15 @@ CLIENT_SAMPLE_RATE = 16000
 
 sio = socketio.AsyncServer(
     async_mode='asgi',
-    cors_allowed_origins=CORS_ALLOWED_ORIGINS,
+    cors_allowed_origins=[],  # adds no CORS headers. RequireLogin checks where a call comes from.
     ping_timeout=120,
     ping_interval=50
 )
 
 _sessions: Dict[str, 'Session'] = {}
 _sessions_lock = asyncio.Lock()
+_login_watchers: set[asyncio.Task] = set()
+login_check: Optional[LoginCheck] = None  # set by mount_socketio_app
 
 
 RAG_TOOL_DEFINITION = {
@@ -95,8 +97,9 @@ END_CALL_TOOL_DEFINITION = {
 # ============================================================================
 
 class Session:
-    def __init__(self, user_email: str, session_id: str):
-        self.user_email = user_email
+    def __init__(self, user: LoggedInUser, session_id: str):
+        self.user = user
+        self.user_email = user.email
         self.session_id = session_id
         self.closed = False
         self.openai_ws = None
@@ -110,7 +113,7 @@ class Session:
         # For html rendering tracking
         self.skip_next_transcript = False
 
-        enhanced_logger.info(f"[SESSION] Created for {user_email} (GPT-4o Realtime)")
+        enhanced_logger.info(f"[SESSION] Created for {user.email} (GPT-4o Realtime)")
 
     async def connect_openai(self):
         headers = {
@@ -447,7 +450,7 @@ class Session:
             await sio.emit('processing_started', {'question': query}, room=self.user_email)
             await ensure_milvus_loaded()
 
-            sec_filter = await get_user_permissions_filter(self.user_email)
+            sec_filter = f"tenant_id == {json.dumps(self.user.tenant_id)}"
             final_filter = f"({sec_filter}) and (NOT filename LIKE '%.csv' and NOT filename LIKE '%.xls' and NOT filename LIKE '%.xlsx')"
 
             chat_history = get_chat_history(
@@ -516,75 +519,76 @@ class Session:
 # 5. SOCKET HANDLERS
 # ============================================================================
 
-async def get_or_create_session(user_email: str, session_id: str) -> Session:
+async def get_or_create_session(user: LoggedInUser, session_id: str) -> Session:
     async with _sessions_lock:
-        if user_email in _sessions:
-            session = _sessions[user_email]
+        if user.email in _sessions:
+            session = _sessions[user.email]
             if not session.closed:
                 return session
 
-        session = Session(user_email, session_id)
+        session = Session(user, session_id)
         await session.connect_openai()
-        _sessions[user_email] = session
+        _sessions[user.email] = session
         return session
 
-async def get_user_permissions_filter(user_email: str) -> str:
-    try:
-        db = get_database()
-        user_doc = await db["users"].find_one({"user_email": user_email})
-        if not user_doc:
-            return 'tenant_id == "public"'
-        tenant_id = user_doc.get("tenant_id")
-        return f'tenant_id == "{tenant_id}"'
-    except Exception:
-        return 'tenant_id == "none"'
+async def end_call_with_login(sid: str, user: LoggedInUser) -> None:
+    """A call can last longer than the login, for example when the person logs out in another tab."""
+    while True:
+        await asyncio.sleep(LOGIN_CHECK_SECONDS)
+        if not sio.manager.is_connected(sid, "/"):
+            return
+        try:
+            still_logged_in = await login_check.find_user(user.session_id)
+        except Exception as e:
+            enhanced_logger.warning(f"[CLIENT] Could not check the login of a call, trying again: {e}")
+            continue
+        if not still_logged_in:
+            enhanced_logger.info(f"[CLIENT] Login ended, closing the call of {user.email}")
+            await sio.disconnect(sid)
+            return
 
 @sio.event
 async def connect(sid, environ, auth):
-    user_email = auth.get('user_email') if auth else None
-    session_id = auth.get('session_id') if auth else str(ObjectId())
+    # RequireLogin has checked the login cookie. What the page itself says about the person is ignored.
+    user: LoggedInUser = environ['asgi.scope']['state']['user']
+    session_id = (auth or {}).get('session_id') or str(ObjectId())
 
-    if not user_email:
-        q = parse_qs(environ.get('QUERY_STRING', ''))
-        user_email = q.get('user_email', [None])[0]
-
-    if not user_email:
-        raise ConnectionRefusedError("Auth failed: user_email required")
-
-    await sio.save_session(sid, {'user_email': user_email, 'session_id': session_id})
-    await sio.enter_room(sid, user_email)
-    await get_or_create_session(user_email, session_id)
-    enhanced_logger.info(f"[CLIENT] Connected: {user_email}")
+    await sio.save_session(sid, {'user': user, 'session_id': session_id})
+    await sio.enter_room(sid, user.email)
+    await get_or_create_session(user, session_id)
+    watcher = asyncio.create_task(end_call_with_login(sid, user))
+    _login_watchers.add(watcher)
+    watcher.add_done_callback(_login_watchers.discard)
+    enhanced_logger.info(f"[CLIENT] Connected: {user.email}")
     await sio.emit('connected', {'session_id': session_id}, to=sid)
 
 @sio.event
 async def start_listening(sid):
     session_data = await sio.get_session(sid)
-    email = session_data.get('user_email')
+    user = session_data['user']
     # 1. Retrieve the session_id (it was saved during connect)
     session_id = session_data.get('session_id')
-    enhanced_logger.info(f"[CLIENT] start_listening from {email}")
+    enhanced_logger.info(f"[CLIENT] start_listening from {user.email}")
     
     # 2. FIX: Ensure a valid, open OpenAI session exists.
     # If the previous session was closed via the 'end_call' tool, 
     # get_or_create_session will detect 'session.closed' is True 
     # and automatically create a fresh connection.
-    if email and session_id:
-        await get_or_create_session(email, session_id)
+    await get_or_create_session(user, session_id)
     
-    await sio.emit('listening_started', room=email)
+    await sio.emit('listening_started', room=user.email)
 
 @sio.event
 async def audio_data(sid, data):
     session_data = await sio.get_session(sid)
-    email = session_data.get('user_email')
+    email = session_data['user'].email
     if email in _sessions:
         await _sessions[email].process_audio_packet(data)
 
 @sio.event
 async def stop_listening(sid):
     session_data = await sio.get_session(sid)
-    email = session_data.get('user_email')
+    email = session_data['user'].email
     session = _sessions.get(email)
     if session and session.openai_ws and not session.closed:
         enhanced_logger.info(f"[CLIENT] stop_listening triggered for {email}")
@@ -601,12 +605,14 @@ async def stop_listening(sid):
 @sio.event
 async def disconnect(sid):
     session_data = await sio.get_session(sid)
-    email = session_data.get('user_email')
+    email = session_data['user'].email
     if email in _sessions:
         await _sessions[email].close()
         del _sessions[email]
     enhanced_logger.info(f"[CLIENT] Disconnected: {email}")
 
-def mount_socketio_app(app, path="/socket.io"):
+def mount_socketio_app(app, login: LoginCheck, path="/socket.io"):
+    global login_check
+    login_check = login
     socket_app = socketio.ASGIApp(sio, socketio_path="")
     app.mount(path, socket_app)
