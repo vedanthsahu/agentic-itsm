@@ -12,6 +12,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from utils.login import LoginCheck
 
 APP = "http://localhost:4200"
+LOG_KEY = "k" * 16 + "0123456789abcdef"
 
 
 def new_key(curve=ec.SECP256R1()):
@@ -36,7 +37,7 @@ def new_token(key=KEY, algorithm="ES256", **changes):
 
 @pytest.fixture
 def login():
-    return LoginCheck(PUBLIC_KEY, APP)
+    return LoginCheck(PUBLIC_KEY, APP, LOG_KEY)
 
 
 def test_reads_a_login_created_with_the_private_key(login):
@@ -130,3 +131,96 @@ def test_a_session_stops_working_at_once(login, records, person, change):
 @pytest.mark.parametrize("session_id", [str(ObjectId()), "not-an-id"])
 def test_an_unknown_session_belongs_to_nobody(login, records, session_id):
     assert asyncio.run(login.find_user(session_id)) is None
+
+
+# --- The guard in front of every endpoint ---
+
+@pytest.fixture
+def client(login, records):
+    """An API with one public, one ordinary and one log endpoint. `session` holds the login cookie."""
+    from fastapi import Depends, FastAPI, WebSocket
+    from fastapi.testclient import TestClient
+    from utils.login import LoggedInUser, RequireLogin, current_user
+    app = FastAPI()
+    app.add_middleware(RequireLogin, login=login)
+
+    @app.get("/health")
+    def health(): return "ok"
+
+    @app.api_route("/me", methods=["GET", "POST"])
+    def me(user: LoggedInUser = Depends(current_user)): return user.email
+
+    @app.post("/cloudwatchlogs-ingest")
+    def ingest(): return "stored"
+
+    @app.websocket("/socket")
+    async def socket(connection: WebSocket):
+        await connection.accept()
+        await connection.send_text(connection.state.user.email)
+
+    client = TestClient(app)
+    client.session = {"Cookie": f"itsm_access={new_token(sid=str(records[1]['_id']))}"}
+    return client
+
+
+def test_health_is_public(client):
+    assert client.get("/health").status_code == 200
+
+
+@pytest.mark.parametrize("path", ["/me", "/unknown", "/docs", "/openapi.json", "/health/", "/health/../me"])
+def test_everything_else_needs_a_login(client, path):
+    response = client.get(path, follow_redirects=False)
+    assert response.status_code == 401
+    assert response.json()["message"] == response.json()["detail"] == "Please log in."
+
+
+def test_the_endpoint_learns_who_is_asking(client):
+    assert client.get("/me", headers=client.session).json() == "ann@example.com"
+
+
+def test_a_login_that_ended_is_refused(client, records):
+    records[1]["ended_at"] = now()
+    assert client.get("/me", headers=client.session).status_code == 401
+
+
+@pytest.mark.parametrize("origin, status", [
+    (APP, 200), (None, 403), ("null", 403), ("https://evil.example.com", 403), (APP + ".evil.example.com", 403)])
+def test_other_websites_cannot_change_anything(client, origin, status):
+    headers = client.session | ({"Origin": origin} if origin else {})
+    assert client.post("/me", headers=headers).status_code == status
+
+
+def test_a_socket_needs_a_login_from_the_app(client):
+    from starlette.websockets import WebSocketDisconnect
+    for headers in ({}, {"Origin": APP}, client.session, client.session | {"Origin": "https://evil.example.com"}):
+        with pytest.raises(WebSocketDisconnect), client.websocket_connect("/socket", headers=headers):
+            pass
+    with client.websocket_connect("/socket", headers=client.session | {"Origin": APP}) as socket:
+        assert socket.receive_text() == "ann@example.com"
+
+
+def test_logs_are_sent_with_a_key_instead_of_a_login(client):
+    def send(headers): return client.post("/cloudwatchlogs-ingest", headers=headers).status_code
+    assert send({"Authorization": f"Bearer {LOG_KEY}"}) == 200
+    for headers in ({}, {"Authorization": "Bearer wrong"}, {"Authorization": LOG_KEY}, client.session | {"Origin": APP},
+                    {"Authorization": "Bearer schlüssel".encode()}):
+        assert send(headers) == 401
+
+
+def test_the_log_key_opens_nothing_else(client):
+    assert client.get("/me", headers={"Authorization": f"Bearer {LOG_KEY}"}).status_code == 401
+
+
+def test_without_a_log_key_no_logs_are_accepted():
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from utils.login import RequireLogin
+    app = FastAPI()
+    app.add_middleware(RequireLogin, login=LoginCheck(PUBLIC_KEY, APP))
+    for headers in ({}, {"Authorization": "Bearer "}, {"Authorization": "Bearer"}):
+        assert TestClient(app).post("/cloudwatchlogs-ingest", headers=headers).status_code == 401
+
+
+def test_a_short_log_key_is_refused_at_start():
+    with pytest.raises(ValueError, match="LOG_INGEST_KEY"):
+        LoginCheck(PUBLIC_KEY, APP, "short")
