@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from bson import ObjectId
 from langchain_core.messages import HumanMessage, AIMessage
 from typing import Optional
@@ -6,6 +6,7 @@ from typing import Optional
 from utils.chat_history import get_chat_history
 from utils.custom_chat_history import ChatModelEnum
 from logger import enhanced_logger, log_execution_time
+from utils.login import LoggedInUser, current_user
 
 router = APIRouter()
 
@@ -14,10 +15,10 @@ router = APIRouter()
 async def get_chat_history_endpoint(
     session_id: str,
     model_enum: Optional[str] = Query(None, description="Model enum (e.g., 'ask', 'ask_snow', 'ask_graph')"),
-    user_email: Optional[str] = Query(None, description="User email for fetching tenant_id and user_id")
+    user: LoggedInUser = Depends(current_user)
 ):
     """Get the chat history for a specific session."""
-    enhanced_logger.info(f"Fetching chat history for session_id: {session_id}, model_enum: {model_enum}, user_email: {user_email}")
+    enhanced_logger.info(f"Fetching chat history for session_id: {session_id}, model_enum: {model_enum}, user: {user.email}")
     try:
         # Default to ASK if model_enum not provided
         if not model_enum:
@@ -32,7 +33,7 @@ async def get_chat_history_endpoint(
             except (AttributeError, KeyError):
                 model_enum = model_enum  # Use as-is if enum lookup fails
         
-        chat_history = get_chat_history(session_id, model_enum, is_new_chat=False, user_email=user_email)
+        chat_history = get_chat_history(session_id, model_enum, is_new_chat=False, user_email=user.email)
         await chat_history.load()
         messages = []
         
@@ -60,10 +61,10 @@ async def get_chat_history_endpoint(
 async def clear_chat_history_endpoint(
     session_id: str,
     model_enum: Optional[str] = Query(None, description="Model enum (e.g., 'ask', 'ask_snow', 'ask_graph')"),
-    user_email: Optional[str] = Query(None, description="User email for fetching tenant_id and user_id")
+    user: LoggedInUser = Depends(current_user)
 ):
     """Clear the chat history for a specific session."""
-    enhanced_logger.info(f"Clearing chat history for session_id: {session_id}, model_enum: {model_enum}, user_email: {user_email}")
+    enhanced_logger.info(f"Clearing chat history for session_id: {session_id}, model_enum: {model_enum}, user: {user.email}")
     try:
         # Default to ASK if model_enum not provided
         if not model_enum:
@@ -78,7 +79,7 @@ async def clear_chat_history_endpoint(
             except (AttributeError, KeyError):
                 model_enum = model_enum  # Use as-is if enum lookup fails
         
-        chat_history = get_chat_history(session_id, model_enum, is_new_chat=False, user_email=user_email)
+        chat_history = get_chat_history(session_id, model_enum, is_new_chat=False, user_email=user.email)
         await chat_history.clear()
         
         enhanced_logger.info(

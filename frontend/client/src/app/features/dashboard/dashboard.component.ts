@@ -89,7 +89,6 @@ export class DashboardComponent implements OnInit {
     const questionObj: QuestionModel = {
       question: input,
       session_id: this.userData.session_id,
-      user_email:this.userData.user_email,
       is_new_chat: this.messages.length === 1
     };
     // Push user message

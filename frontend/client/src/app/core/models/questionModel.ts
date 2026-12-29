@@ -3,7 +3,6 @@ export interface QuestionModel {
     answer?: string;
     message?: string;
     session_id?: string;
-    user_email?: string;
     prompt_id?: string;
     is_new_chat?: boolean;
  ticket_create?: boolean;

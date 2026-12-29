@@ -153,7 +153,6 @@ export class ServicenowComponent {
     const questionObj: QuestionModel = {
       question: input,
       session_id: this.user.session_id,
-      user_email: this.user.user_email,
       is_new_chat: this.messages.length === 1,
       ticket_create: false // Always default to false for regular requests
     };
@@ -238,7 +237,6 @@ export class ServicenowComponent {
     const questionObj: QuestionModel = {
       question: questionPayload,
       session_id: this.user.session_id,
-      user_email: this.user.user_email,
       is_new_chat: false,
       ticket_create: true
     };

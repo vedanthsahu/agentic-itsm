@@ -86,7 +86,6 @@ export class MortgageComponent {
     const questionObj: QuestionModel = {
       question: input,
       session_id: this.user.session_id,
-      user_email: this.user.user_email,
       is_new_chat: this.messages.length === 1
     };
     // Push user message

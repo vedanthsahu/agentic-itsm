@@ -1,5 +1,5 @@
 #asksnow
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from typing import Optional
 from bson import ObjectId
 import time
@@ -11,17 +11,18 @@ from utils.chat_history import get_chat_history
 from utils.custom_chat_history import ChatModelEnum
 from services.rag_snow_service_live import generate_answer_from_question
 from logger import enhanced_logger, log_execution_time
+from utils.login import LoggedInUser, current_user
 
 router = APIRouter()
 
 
 @router.post("/asksnowlive")
 @log_execution_time(logger_method='info')
-async def ask_question(request: QuestionRequest):
+async def ask_question(request: QuestionRequest, user: LoggedInUser = Depends(current_user)):
     """Handle all ServiceNow chat interactions."""
     session_id = request.session_id or str(ObjectId())
     enhanced_logger.info(
-        f"Received question from '{request.user_email}' for session_id: {session_id}"
+        f"Received question from '{user.email}' for session_id: {session_id}"
     )
 
     try:
@@ -32,7 +33,7 @@ async def ask_question(request: QuestionRequest):
             session_id,
             ChatModelEnum.ASK_SNOW_LIVE,
             is_new_chat=request.is_new_chat,
-            user_email=request.user_email
+            user_email=user.email
         )
         await chat_history.load()
         try:
@@ -98,7 +99,7 @@ async def ask_question(request: QuestionRequest):
         file_type_filter = '(filename LIKE "%.csv" or filename LIKE "%.xls" or filename LIKE "%.xlsx")'
         final_filter = file_type_filter
         enhanced_logger.info(
-            f"Final filter for user '{request.user_email}': {final_filter}"
+            f"Final filter for user '{user.email}': {final_filter}"
         )
 
         result = await generate_answer_from_question(

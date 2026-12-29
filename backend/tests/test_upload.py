@@ -6,6 +6,9 @@ from bson import ObjectId
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from test_person_from_login import ANN
+from utils.login import current_user
+
 
 @pytest.fixture
 def upload(monkeypatch):
@@ -30,7 +33,8 @@ def upload(monkeypatch):
             raise ValueError("cannot read file")
         return ["some text"]
 
-    async def store(filename, category, **kwargs):
+    async def store(filename, category, tenant_id, **kwargs):
+        assert tenant_id == "t1", "the file must go to the tenant of the person who is logged in"
         stored[filename] = category
 
     monkeypatch.setattr(api, "get_database", lambda: {"docs.files": Collection()})
@@ -41,11 +45,12 @@ def upload(monkeypatch):
                         lambda: types.SimpleNamespace(encode=lambda chunks, **kwargs: [[0.0]] * len(chunks)))
     app = FastAPI()
     app.include_router(api.router)
+    app.dependency_overrides[current_user] = lambda: ANN
 
     def send(names, categories, content=b"text"):
         response = TestClient(app).post(
             "/upload",
-            data={"tenant_id": "t", "email_id": "e@example.com", "categories": categories},
+            data={"tenant_id": "other", "categories": categories},
             files=[("files", (name, content, "text/plain")) for name in names],
         )
         return response, stored, list(files.values())

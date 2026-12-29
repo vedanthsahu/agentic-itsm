@@ -155,9 +155,6 @@ export class UploadDocumentComponent {
           formData.append('categories', this.selectedCategory[i] || 'Public');
         }
 
-        formData.append('tenant_id', this.user.tenant_id);
-        formData.append('email_id', this.user.user_email);
-
         this.documentsService.uploadDocuments(formData).subscribe({
           next: (res: any) => {
             // The API answers 200 even when single files could not be processed

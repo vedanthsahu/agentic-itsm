@@ -63,13 +63,15 @@ def test_errors_can_only_be_simulated_in_development(monkeypatch, app_env, statu
 
 
 @pytest.mark.parametrize("model, valid", [
-    (QuestionRequest, {"question": "q", "user_email": "a@example.com"}),
+    (QuestionRequest, {"question": "q"}),
     (FeedbackRequest, {"promptId": "p", "model_enum": "ask", "session_id": "s"}),
 ])
 def test_unknown_fields_are_refused(model, valid):
     model(**valid)
     with pytest.raises(ValidationError):
         model(**valid, tenant_id="other")
+    with pytest.raises(ValidationError):
+        model(**valid, user_email="other@example.com")
 
 
 def test_a_failed_upload_still_explains_what_the_user_did_wrong():

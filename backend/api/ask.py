@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from typing import Optional
 from bson import ObjectId
 import numpy as np
@@ -12,6 +12,7 @@ from utils.custom_chat_history import ChatModelEnum
 from services.rag_service import generate_answer_from_question
 from services.milvus_service import ensure_milvus_loaded
 from logger import enhanced_logger, log_execution_time
+from utils.login import LoggedInUser, current_user
 from utils.database import get_database
 
 router = APIRouter()
@@ -96,27 +97,27 @@ async def get_user_permissions_filter(user_email: str) -> str:
 
 @router.post("/ask")
 @log_execution_time(logger_method='info')
-async def ask_question(request: QuestionRequest):
+async def ask_question(request: QuestionRequest, user: LoggedInUser = Depends(current_user)):
     """Ask a question and get an answer based on uploaded documents and user permissions."""
     session_id = request.session_id or str(ObjectId())
-    enhanced_logger.info(f"Received question from user '{request.user_email}' for session_id: {session_id}")
+    enhanced_logger.info(f"Received question from user '{user.email}' for session_id: {session_id}")
     
     try:
         # Ensure Milvus is ready
         await ensure_milvus_loaded()
         
         # 1. Get the base security filter expression for the user
-        security_filter = await get_user_permissions_filter(request.user_email)
+        security_filter = await get_user_permissions_filter(user.email)
         
         # 2. Add the file type filter to EXCLUDE structured data files
         file_type_filter = '(NOT filename LIKE "%.csv" and NOT filename LIKE "%.xls" and NOT filename LIKE "%.xlsx")'
         
         # 3. Combine the filters
         final_filter = f"({security_filter}) and {file_type_filter}"
-        enhanced_logger.info(f"Final filter for user '{request.user_email}' on /ask endpoint: {final_filter}")
+        enhanced_logger.info(f"Final filter for user '{user.email}' on /ask endpoint: {final_filter}")
 
         # Get chat history for this session
-        chat_history = get_chat_history(session_id, ChatModelEnum.ASK, is_new_chat=request.is_new_chat, user_email=request.user_email)
+        chat_history = get_chat_history(session_id, ChatModelEnum.ASK, is_new_chat=request.is_new_chat, user_email=user.email)
         await chat_history.load()
         
         # Generate answer, passing the final combined filter to the RAG service
