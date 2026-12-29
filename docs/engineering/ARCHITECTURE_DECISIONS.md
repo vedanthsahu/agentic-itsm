@@ -78,3 +78,15 @@ A second message with the same fingerprint within 24 hours is skipped. If ticket
 - **A password reset ends all sessions.** Each session remembers a number stored with the user, and the reset raises that number in the
   same write as the new password. No session can survive because a second write failed.
 - **Single sign-on is off** until it is rebuilt with OpenID Connect.
+
+## AD-13: The AI API uses the same login (2026-12-29, accepted)
+
+- **It can check logins, not create them.** The admin API signs them; the AI API only has the public key.
+- **Closed unless listed:** one guard stands in front of all endpoints, the voice server and the API documentation. Only the health
+  checks are public. A test asks every route of the real API, so a new endpoint cannot be left open by mistake.
+- **The person comes from the login.** Requests no longer contain an e-mail address or tenant for this.
+- **Same rules as the admin API (AD-12):** the session and the person are read from MongoDB at every request, and changes must come
+  from `APP_URL`. The cost is two small queries per request.
+- **Voice:** a call uses the same cookie. The login is checked again every 10 seconds, so a call ends soon after it.
+- **Log forwarders have no login.** They send a key, `LOG_INGEST_KEY`, which only opens the two endpoints that turn logs into tickets.
+  Without a key in the settings, these endpoints accept nothing.

@@ -28,7 +28,7 @@ on your own computer or a private network, and only with test data.
 Automated tests cover the main paths with fake services. These parts have not been tested against the real service since
 the last changes: Milvus document search, OpenAI answers, ServiceNow, Confluence, AWS, voice and Graph RAG.
 
-Planned next: login and access control for both APIs, then caching and rate limits, monitoring, and a configurable
+Planned next: roles and access to each file and chat, then caching and rate limits, monitoring, and a configurable
 brand and interface.
 
 ## Test

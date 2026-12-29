@@ -9,7 +9,7 @@ Paths are relative to the repository root.
 |---|---|---|
 | AI API | `backend/` | FastAPI, Python 3.12: retrieval, answers, uploads, voice, ServiceNow, CloudWatch |
 | Admin API | `frontend/server/` | NestJS 10: login, sessions, users, tenants, roles, permissions, categories |
-| Web client | `frontend/client/` | Angular 18 and PrimeNG. Calls the AI API directly and the admin API through a proxy at `/api` (AD-12) |
+| Web client | `frontend/client/` | Angular 18 and PrimeNG. Reaches the admin API at `/api` and the AI API at `/ai`, both through a proxy (AD-12, AD-13) |
 | Prototypes | `experiments/` | Not used by the product |
 
 External services: MongoDB, Milvus, Elasticsearch, Neo4j, ServiceNow, Confluence, AWS (CloudWatch Logs,
@@ -33,6 +33,9 @@ Bedrock Guardrails), OpenAI, Deepgram. Both APIs use MongoDB. S3 upload is comme
 **There is no hybrid retrieval, no score fusion and no LLM reranking in the code.** BM25 covers only incidents
 and dense search covers only uploaded files. `/query` combines finished answers from several sources; it does
 not merge ranked results.
+
+Every endpoint needs a login, except `/`, `/health` and `/health/ready`. The two `/cloudwatchlogs-*` endpoints need a key instead
+(AD-13). "Access filter" says which data a logged-in person gets.
 
 The web client in this repository calls `/ask`, `/asksnowlive`, `/asksnowoffline` and `/ask_graph`. It does not call `/query`.
 
@@ -114,7 +117,7 @@ an incident, and the API creates it in ServiceNow without human review. It also 
 |---|---|---|
 | MongoDB | `docs.files`, `docs.chunks` | Uploaded files (GridFS) with `tenant_id`, `category`, `email_id` |
 | MongoDB | `conversations` | One document per session. `conversation.<mode>` is a list of chats, each a list of turns, including feedback. |
-| MongoDB | `users`, `roles` | Written by the Admin API; read by the AI API for access filters |
+| MongoDB | `users`, `roles` | Written by the Admin API; read by the AI API for logins and access filters |
 | MongoDB | `access_policies` | Read only by `/asksnowoffline`; nothing in this repository writes it |
 | MongoDB | `configurations` | ServiceNow category list for the ticket form |
 | MongoDB | `docs.page_metadata`, `docs.page_texts` | Links, images and text per PDF page |
@@ -122,7 +125,7 @@ an incident, and the API creates it in ServiceNow without human review. It also 
 | MongoDB | `docs_embeddings` | Legacy. Nothing writes it any more, but it is still loaded into Milvus. |
 | MongoDB | `incident_log_claims` | Log messages that already have a ticket, to avoid duplicates (AD-10) |
 | MongoDB | `login_attempts` | Counters for login and password reset limits, removed automatically (AD-11) |
-| MongoDB | `sessions` | One document per login, with hashes of its tokens. Removed automatically after 7 days (AD-12) |
+| MongoDB | `sessions` | One document per login, with hashes of its tokens. Also read by the AI API. Removed automatically after 7 days (AD-12) |
 | MongoDB | `category`, `models`, plus permissions and tenants | Admin API schemas |
 | Milvus | `itsm_documents` | `id`, 384-dimension `vector` (L2), and dynamic fields: `text`, `filename`, `file_id`, `chunk_index`, `tenant_id`, `category`, `mongo_id`, `page_number`, `linked_page_ids`, `covered_pages` |
 | Elasticsearch | `snow_incidents` | Incident JSON with automatic mapping. ID = incident number. |
@@ -134,6 +137,7 @@ an incident, and the API creates it in ServiceNow without human review. It also 
 |---|---|
 | `main.py` | App setup. Start-up connects MongoDB, indexes incidents and loads the models. |
 | `api/` | Endpoints and access filters |
+| `utils/login.py` | Login check in front of all endpoints (AD-13) |
 | `services/` | Orchestrator, retrieval, reranking, agents, ingestion |
 | `cloudwatch_utils/` | CloudWatch queries, log analysis, automatic incidents |
 | `graphdatabase/` | GraphRAG settings and manual scripts |
