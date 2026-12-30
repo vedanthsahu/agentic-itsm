@@ -1,6 +1,7 @@
 import { Module, NestModule, MiddlewareConsumer } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { accessGuards } from './common/access/access.guard';
 import { HelmetMiddleware } from './middleware/helmet.middleware';
 import { LoggingMiddleware } from './middleware/logging.middleware';
 import { ConfigModule } from '@nestjs/config';
@@ -32,7 +33,7 @@ import { PermissionsModule } from './permissions/permissions.module';
     PermissionsModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [AppService, ...accessGuards],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {

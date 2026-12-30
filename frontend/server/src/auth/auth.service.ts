@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   Logger,
   UnauthorizedException,
@@ -11,6 +12,8 @@ import { RegisterUserDto } from '../users/dto/register-user.dto';
 import { LoginUserDto } from '../users/dto/login-user.dto';
 import { ForgotPasswordDto } from '../users/dto/forgot-password.dto';
 import { ResetPasswordDto } from '../users/dto/reset-password.dto';
+import { UpdateProfileDto } from '../users/dto/update-profile.dto';
+import { RoleService } from 'src/role/role.service';
 import { TenantService } from 'src/tenants/tenant.service';
 import { Session } from 'src/sessions/schemas/session.schema';
 import { SessionService } from 'src/sessions/session.service';
@@ -38,9 +41,36 @@ export class AuthService {
     private readonly tokens: LoginTokens,
     private readonly mailService: MailService,
     private readonly limits: LoginLimitsService,
+    private readonly roles: RoleService,
   ) {}
 
+  /** Tenant names are only shown when people have to choose one. */
+  async signUpOptions() {
+    const open = signUpIsOpen();
+    const tenants = open ? await this.tenantService.findAll() : [];
+    return { open, tenants: tenants.map(({ tenant_id, tenant_name }) => ({ tenant_id, tenant_name })) };
+  }
+
+  /** What the profile page shows about a person besides the login. */
+  async profile(user: LoggedInUser) {
+    const [tenant, roles] = await Promise.all([
+      this.tenantService.findByTenantId(user.tenant_id),
+      this.roles.findAll(user.tenant_id),
+    ]);
+    return {
+      tenant_name: tenant.tenant_name,
+      roles: roles.filter((role) => user.roles.includes(role.role_id)).map((role) => role.role_name),
+    };
+  }
+
+  async changeProfile(user: LoggedInUser, changes: UpdateProfileDto) {
+    const { first_name, last_name } = await this.usersService.updateUserByEmail(user.user_email, changes);
+    return { first_name, last_name };
+  }
+
   async registerUser(dto: RegisterUserDto) {
+    if (!signUpIsOpen()) throw new ForbiddenException('Please ask an admin for an account.');
+    await this.tenantService.findByTenantId(dto.tenant_id);
     const existing = await this.usersService.findOne({
       user_email: dto.user_email,
       is_deleted: false,
@@ -160,6 +190,11 @@ export class AuthService {
     await this.limits.clear(loginKey(user.user_email));
     return { message: 'Password reset successful' };
   }
+}
+
+/** Read each time, because the settings are loaded after this file. */
+function signUpIsOpen() {
+  return process.env.ALLOW_SIGN_UP === 'true';
 }
 
 function loginKey(login: string) {

@@ -1,6 +1,6 @@
 import { UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { Public } from '../../decorators/public.decorator';
+import { Public } from '../../access/access.decorators';
 import { AuthGuard } from './auth.guard';
 
 describe('AuthGuard', () => {
@@ -33,7 +33,7 @@ describe('AuthGuard', () => {
 
   it('leaves public pages open', async () => {
     const open = () => null;
-    Public()(open);
+    Public()({}, 'open', { value: open });
     expect(await check({}, open)).toEqual({ allowed: true, user: undefined });
   });
 });

@@ -7,6 +7,7 @@ import { configureApp, configureProxy } from './app.setup';
 import { AuthController } from './auth/auth.controller';
 import { AuthService } from './auth/auth.service';
 import { LoginCheckService } from './auth/login-check.service';
+import { accessGuards } from './common/access/access.guard';
 import { CategoriesController } from './categories/categories.controller';
 import { CategoriesService } from './categories/categories.service';
 import { PermissionsController } from './permissions/permissions.controller';
@@ -16,6 +17,7 @@ import { RoleService } from './role/role.service';
 import { TenantController } from './tenants/tenant.controller';
 import { TenantService } from './tenants/tenant.service';
 import { User, UserSchema } from './users/schemas/user.schema';
+import { UserAdminService } from './users/user-admin.service';
 import { UsersController } from './users/user.controller';
 import { UsersService } from './users/user.service';
 
@@ -45,11 +47,13 @@ const newLogin = () => ({
   user: { user_email: 'ann@example.com' },
 });
 
+const admin = { user_email: 'boss@example.com', tenant_id: 't1', roles: ['admin'], permissions: ['tenant_admin', 'super_admin'] };
+
 describe('the API as a whole', () => {
   let app: INestApplication;
   let http: ReturnType<typeof request>;
   const auth = { login: jest.fn(), registerUser: jest.fn(), resetPassword: jest.fn(), renew: jest.fn(), logout: jest.fn() };
-  const roles = { create: jest.fn(), update: jest.fn(), findOneByIdAndTenant: jest.fn() };
+  const roles = { create: jest.fn(), update: jest.fn(), findOneByIdAndTenant: jest.fn(), permissionsOf: jest.fn(), checkMayGive: jest.fn() };
   const permissions = { createPermission: jest.fn(), updatePermissionById: jest.fn() };
   const categories = { addCategory: jest.fn(), editCategory: jest.fn() };
   const tenants = { create: jest.fn(), updateTenant: jest.fn() };
@@ -62,10 +66,12 @@ describe('the API as a whole', () => {
         AuthController, UsersController, RoleController, PermissionsController, CategoriesController, TenantController,
       ],
       providers: [
+        ...accessGuards,
         UsersService,
+        UserAdminService,
         { provide: getModelToken(User.name), useValue: UserModel },
         { provide: AuthService, useValue: auth },
-        { provide: LoginCheckService, useValue: { check: async () => null } },
+        { provide: LoginCheckService, useValue: { check: async () => admin } },
         { provide: RoleService, useValue: roles },
         { provide: PermissionsService, useValue: permissions },
         { provide: CategoriesService, useValue: categories },
@@ -83,6 +89,8 @@ describe('the API as a whole', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     auth.login.mockResolvedValue(newLogin());
+    roles.findOneByIdAndTenant.mockResolvedValue({ role_id: 'r', tenant_id: 't1', permissions: [] });
+    roles.permissionsOf.mockResolvedValue([]);
     jest.spyOn(UserModel, 'find').mockReturnValue({ exec: async () => [stored()] } as any);
     jest.spyOn(UserModel, 'findOne').mockReturnValue({ exec: async () => stored() } as any);
     jest.spyOn(UserModel.prototype, 'save').mockImplementation(async function () { return this; });

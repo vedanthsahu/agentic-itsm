@@ -20,6 +20,7 @@ describe('AuthService', () => {
       { create: () => 'access' } as any,
       mail as any,
       limits as any,
+      {} as any,
     );
   const background = () => new Promise((done) => setTimeout(done, 20));
 

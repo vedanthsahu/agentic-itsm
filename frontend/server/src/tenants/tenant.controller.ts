@@ -1,43 +1,40 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, UseInterceptors } from '@nestjs/common';
 import { TenantService } from './tenant.service';
 import { CreateTenantDto } from './dto/create-tenant.dto';
 import { TransformInterceptor } from '../common/interceptors/transform.interceptor';
 import { TenantResponseDto } from './dto/tenant-response.dto';
 import { UpdateTenantDto } from './dto/update-tenant.dto';
-import { AuthGuard, RolesPermissionsGuard } from 'src/common/gaurds';
-import { Roles } from 'src/common/decorators';
-import { UserRole } from 'src/common/enums/user-role.enum';
-import { Public } from 'src/common/decorators/public.decorator';
+import type { LoggedInUser } from 'src/auth/login-check.service';
+import { CurrentUser, isSuperAdmin, SuperAdmin, TenantAdmin, tenantFor } from 'src/common/access';
 
-// @UseGuards(AuthGuard)
 @Controller('tenants')
 @UseInterceptors(new TransformInterceptor(TenantResponseDto))
 export class TenantController {
   constructor(private readonly tenantService: TenantService) {}
 
   // Create Tenant
-  @Roles(UserRole.SUPER_ADMIN)
+  @SuperAdmin()
   @Post()
   async create(@Body() createTenantDto: CreateTenantDto) {
     return this.tenantService.create(createTenantDto);
   }
 
   // Get tenant by tenant_id
-  @Roles(UserRole.SUPER_ADMIN)
+  @TenantAdmin()
   @Get(':tenantId')
-  async getTenant(@Param('tenantId') tenantId: string) {
-    return this.tenantService.findByTenantId(tenantId);
+  async getTenant(@CurrentUser() admin: LoggedInUser, @Param('tenantId') tenantId: string) {
+    return this.tenantService.findByTenantId(tenantFor(admin, tenantId));
   }
 
-  // Get all tenants
-  @Public()
+  // Get all tenants. An admin of one tenant only sees that one.
+  @TenantAdmin()
   @Get()
-  async getAllTenants() {
-    return this.tenantService.findAll();
+  async getAllTenants(@CurrentUser() admin: LoggedInUser) {
+    return isSuperAdmin(admin) ? this.tenantService.findAll() : [await this.tenantService.findByTenantId(admin.tenant_id)];
   }
 
   // Update Tenant
-  @Roles(UserRole.SUPER_ADMIN)
+  @SuperAdmin()
   @Patch(':tenantId')
   async updateTenant(
     @Param('tenantId') tenantId: string,
@@ -47,14 +44,14 @@ export class TenantController {
   }
 
   // Soft Delete Tenant
-  @Roles(UserRole.SUPER_ADMIN)
+  @SuperAdmin()
   @Delete(':tenantId')
   async deleteTenant(@Param('tenantId') tenantId: string) {
     return this.tenantService.deleteTenant(tenantId);
   }
 
   // Hard Delete Tenant
-  @Roles(UserRole.SUPER_ADMIN)
+  @SuperAdmin()
   @Delete(':tenantId/hard')
   async hardDeleteTenant(@Param('tenantId') tenantId: string) {
     return this.tenantService.hardDeleteTenant(tenantId);

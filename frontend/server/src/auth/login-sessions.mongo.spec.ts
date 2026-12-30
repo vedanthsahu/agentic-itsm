@@ -24,7 +24,7 @@ describeWithMongo('logging in, continuing and logging out', () => {
       refresh: () => agent.post('/api/auth/refresh').set('Origin', APP),
       logout: () => agent.post('/api/auth/logout').set('Origin', APP),
       me: () => agent.get('/api/auth/me'),
-      models: () => agent.get('/api/models'),
+      categories: () => agent.get('/api/categories/t1'),
       jar: agent.jar,
     };
   };
@@ -79,7 +79,7 @@ describeWithMongo('logging in, continuing and logging out', () => {
     expect(me.user).toMatchObject({ user_email: 'ann@example.com', tenant_id: 't1', roles: ['user', 'helper', 'gone'] });
     expect(me.user.permissions.sort()).toEqual(['new_chat', 'public', 'upload_document']);
     expect(JSON.stringify([login, me])).not.toMatch(/password|argon2|token|hash|version/);
-    await ann.models().expect(200);
+    await ann.categories().expect(200);
   });
 
   it('continues with the same session when the short-lived token is gone', async () => {

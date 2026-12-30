@@ -18,8 +18,8 @@ export class UsersService {
     return this.userModel.findOne(filter).exec();
   }
 
-  async findAll(): Promise<User[]> {
-    return this.userModel.find({ is_deleted: false }).exec();
+  async findAll(tenant_id?: string): Promise<User[]> {
+    return this.userModel.find({ is_deleted: false, ...(tenant_id && { tenant_id }) }).exec();
   }
 
   async updateUserByEmail(user_email: string, updateData: Partial<User>) {
