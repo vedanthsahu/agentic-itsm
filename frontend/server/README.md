@@ -93,7 +93,7 @@ server/
 │   │   ├── guards/             # Authentication guards
 │   │   ├── interceptors/       # Request/response interceptors
 │   │   ├── pipes/              # Validation pipes
-│   │   ├── decorators/         # Custom decorators
+│   │   ├── access/             # Who may use which route, and which tenant (AD-14)
 │   │   └── dto/                # Data transfer objects
 │   ├── config/                 # Configuration files
 │   ├── database/               # Database connections and models
@@ -218,10 +218,11 @@ CMD ["node", "dist/main"]
 ### Authentication
 
 - `POST /auth/login` - User login
-- `POST /auth/register` - User registration
+- `POST /auth/register` - User registration, only with `ALLOW_SIGN_UP=true`
 - `POST /auth/refresh` - Continue the session
 - `POST /auth/logout` - End the session
 - `GET /auth/me` - The logged-in person
+- `GET /auth/profile`, `PATCH /auth/profile` - Read the own profile, change the own name
 - `POST /auth/forgot-password`, `POST /auth/reset-password` - Reset a password with a code sent by e-mail
 
 ### Chat

@@ -40,19 +40,20 @@ Run from `frontend/client/`: `npm ci`, then `npm test` (needs Chrome).
 
 ## Admin API
 
-Run from `frontend/server/`: `npm ci`, then `npm test`. Covers settings, input checks, error messages, the login guard,
-cookies, passwords, login limits, reset codes and sessions; the other tests only check that a class can be created.
+Run from `frontend/server/`: `npm ci`, then `npm test`. Covers settings, input checks, error messages, who may use
+each route, cookies, passwords, login limits, reset codes and sessions; the other tests only check that a class can be created.
 
-Limits and sessions must also work when requests arrive together, which only a real MongoDB can show. One file runs the whole API
-from login to logout. These tests are skipped unless
-`MONGO_TEST_URI` is set, for example to `mongodb://localhost:27017`. They use a database of their own and delete it afterwards.
+Limits and sessions must also work when requests arrive together, which only a real MongoDB can show. `login-sessions`
+runs the whole API from login to logout. `access` tries every admin route as a visitor, a user, a tenant admin and a
+super admin, and checks that nobody reaches another tenant. These tests are skipped unless `MONGO_TEST_URI` is set,
+for example to `mongodb://localhost:27017`. They use a database of their own and delete it afterwards.
 
 ## Not covered
 
 - Most API endpoints, file readers, the chunker, voice conversations, Graph RAG, Confluence, CloudWatch, Guardrails and ticket creation.
 - Real Milvus, MongoDB, Neo4j, ServiceNow, Confluence, AWS or OpenAI behaviour. MongoDB and Elasticsearch were tried by hand on 2026-12-25.
 - LLM steps: classification, query rewriting, keyword extraction and answer quality.
-- Most behaviour of the web client, except login, voice and uploads.
+- Most behaviour of the web client, except login, profile, voice and uploads.
 - No tests run automatically on GitHub.
 
 ## Search and answer quality
