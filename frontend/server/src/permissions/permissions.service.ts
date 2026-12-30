@@ -22,7 +22,7 @@ export class PermissionsService {
 
     // Ensure uniqueness
     let counter = 1;
-    while (await this.permissionModel.exists({ permission_id: permissionId })) {
+    while (await this.permissionModel.exists({ permission_id: permissionId, tenant_id: createPermissionDto.tenant_id })) {
       permissionId = `${basePermissionId}_${counter}`;
       counter++;
     }
@@ -37,13 +37,13 @@ export class PermissionsService {
     return newPermission.save();
   }
 
-  async findAllPermissions(): Promise<Permission[]> {
-    return this.permissionModel.find().exec();
+  async findAllPermissions(tenant_id: string): Promise<Permission[]> {
+    return this.permissionModel.find({ tenant_id }).exec();
   }
 
-  async findPermissionById(id: string) {
+  async findPermissionById(id: string, tenant_id: string) {
     const permission = await this.permissionModel
-      .findOne({ permission_id: id })
+      .findOne({ permission_id: id, tenant_id })
       .exec();
     if (!permission)
       throw new NotFoundException(`Permission with id ${id} not found`);
@@ -52,10 +52,11 @@ export class PermissionsService {
 
   async updatePermissionById(
     id: string,
+    tenant_id: string,
     updatePermissionDto: UpdatePermissionDto,
   ): Promise<Permission> {
     const updated = await this.permissionModel
-      .findOneAndUpdate({ permission_id: id }, updatePermissionDto, {
+      .findOneAndUpdate({ permission_id: id, tenant_id }, updatePermissionDto, {
         new: true,
       })
       .exec();
@@ -64,11 +65,10 @@ export class PermissionsService {
     return updated;
   }
 
-  async deletePermission(id: string) {
-    console.log('Soft delete permission called for id:', id);
+  async deletePermission(id: string, tenant_id: string) {
     const Deleted = await this.permissionModel
       .findOneAndUpdate(
-        { permission_id: id },
+        { permission_id: id, tenant_id },
         { is_deleted: true },
         { new: true },
       )
@@ -78,9 +78,9 @@ export class PermissionsService {
     return Deleted;
   }
 
-  async hardDeletePermission(id: string) {
+  async hardDeletePermission(id: string, tenant_id: string) {
     const hardDeleted = await this.permissionModel
-      .findOneAndDelete({ permission_id: id })
+      .findOneAndDelete({ permission_id: id, tenant_id })
       .exec();
     if (!hardDeleted)
       throw new NotFoundException(`Permission with id ${id} not found`);

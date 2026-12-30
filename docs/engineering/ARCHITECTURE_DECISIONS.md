@@ -90,3 +90,17 @@ A second message with the same fingerprint within 24 hours is skipped. If ticket
 - **Voice:** a call uses the same cookie. The login is checked again every 10 seconds, so a call ends soon after it.
 - **Log forwarders have no login.** They send a key, `LOG_INGEST_KEY`, which only opens the two endpoints that turn logs into tickets.
   Without a key in the settings, these endpoints accept nothing.
+
+## AD-14: Access to the admin API (2026-12-30, accepted)
+
+- **Closed unless opened:** every route says who may use it: everyone, people who are logged in, tenant admins or super admins. A
+  route that says nothing answers nobody. A test compares all routes with a written list.
+- **Permissions decide, not role names.** `tenant_admin` and `super_admin` are permissions that a role can contain, because every
+  tenant names its own roles. A super admin may do everything a tenant admin may, in all tenants.
+- **The tenant comes from the login.** For everybody except super admins, other tenants answer "not found". Super admins choose a
+  tenant with `?tenant_id=`. Roles and permissions are always looked up together with their tenant, because names repeat.
+- **No way up:** only a super admin can put `super_admin` into a role, give such a role to a person, or change a person or role that
+  has it. People only get roles that exist in their tenant.
+- **Own profile:** people change their own name at `/auth/profile`, which accepts nothing else.
+- **Signing up is off** unless `ALLOW_SIGN_UP=true`. Tenant names are only shown to visitors when it is on.
+- **The first admin** is created by a script that writes to the database directly. The API has no open door for it.

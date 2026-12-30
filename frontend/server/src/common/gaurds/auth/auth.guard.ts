@@ -2,7 +2,7 @@ import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from
 import { Reflector } from '@nestjs/core';
 import { LoginCheckService } from 'src/auth/login-check.service';
 import { readLoginCookies } from 'src/auth/login-cookies';
-import { IS_PUBLIC_KEY } from 'src/common/decorators/public.decorator';
+import { ACCESS_KEY } from 'src/common/access/access.decorators';
 
 /** Lets only logged-in people through and puts them into request.user, with their current roles. */
 @Injectable()
@@ -13,8 +13,7 @@ export class AuthGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [context.getHandler(), context.getClass()]);
-    if (isPublic) return true;
+    if (this.reflector.get(ACCESS_KEY, context.getHandler()) === 'everyone') return true;
 
     const request = context.switchToHttp().getRequest();
     request.user = await this.loginCheck.check(readLoginCookies(request).access);

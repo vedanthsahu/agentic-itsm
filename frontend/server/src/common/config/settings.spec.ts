@@ -50,6 +50,11 @@ describe('checkSettings', () => {
     expect(() => checkSettings({ ...good, TRUST_PROXY })).not.toThrow();
   });
 
+  it('refuses ALLOW_SIGN_UP=yes instead of quietly keeping it off', () => {
+    expect(() => checkSettings({ ...good, ALLOW_SIGN_UP: 'yes' })).toThrow('ALLOW_SIGN_UP');
+    expect(() => checkSettings({ ...good, ALLOW_SIGN_UP: 'true' })).not.toThrow();
+  });
+
   it.each([undefined, '', 'abc', Buffer.from('not a key').toString('base64')])('refuses the login key %p', (LOGIN_PRIVATE_KEY) => {
     expect(() => checkSettings({ ...good, LOGIN_PRIVATE_KEY })).toThrow('LOGIN_PRIVATE_KEY');
   });

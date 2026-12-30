@@ -1,65 +1,43 @@
-import {
-  Controller,
-  Get,
-  Post,
-  Patch,
-  Delete,
-  Param,
-  Body,
-  UseGuards,
-  Req,
-} from '@nestjs/common';
-import { UsersService } from './user.service';
-import { Roles, Permissions } from 'src/common/decorators'
-import { UserRole } from 'src/common/enums/user-role.enum';
-import { AuthGuard, RolesPermissionsGuard } from 'src/common/gaurds';
-import { hashPassword } from 'src/common/passwords/passwords';
+import { Body, Controller, Delete, Get, Param, Patch, Post } from '@nestjs/common';
+import type { LoggedInUser } from 'src/auth/login-check.service';
+import { CurrentUser, TenantAdmin } from 'src/common/access';
+import { UserAdminService } from './user-admin.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 
+/** For admins. People change their own name at /auth/profile. */
 @Controller('users')
 export class UsersController {
-  constructor(private readonly usersService: UsersService) {}
+  constructor(private readonly users: UserAdminService) {}
 
-  // Protected route
-  @UseGuards(AuthGuard, RolesPermissionsGuard)
-  @Roles(UserRole.SUPER_ADMIN,UserRole.TENANT_ADMIN)
-  @Permissions('tenant_admin')
-  @Get('id')
-  async getMe(@Req() req) {
-    const { user_email, first_name, last_name, roles, tenant_id, preferences } = req.user;
-    return { user_email, first_name, last_name, roles, tenant_id, preferences };
-  }
-
-  // Admin: Create new user
+  @TenantAdmin()
   @Post()
-  async createUser(@Body() { password, ...user }: CreateUserDto) {
-    return this.usersService.createUser({ ...user, password_hash: password && (await hashPassword(password)) });
+  create(@CurrentUser() admin: LoggedInUser, @Body() user: CreateUserDto) {
+    return this.users.create(admin, user);
   }
 
-  // Admin: Get all users
+  @TenantAdmin()
   @Get()
-  async getAllUsers() {
-    return this.usersService.findAll();
+  list(@CurrentUser() admin: LoggedInUser) {
+    return this.users.list(admin);
   }
 
-  // Admin: Get one user
+  @TenantAdmin()
   @Get(':user_email')
-  async getUserByEmail(@Param('user_email') user_email: string) {
-    return this.usersService.findOne({ user_email });
+  get(@CurrentUser() admin: LoggedInUser, @Param('user_email') user_email: string) {
+    return this.users.get(admin, user_email);
   }
 
+  @TenantAdmin()
   @Patch(':user_email')
-  async updateUser(
-    @Param('user_email') user_email: string,
-    @Body() updateUserDto: UpdateUserDto,
-  ) {
-    return this.usersService.updateUserByEmail(user_email, updateUserDto);
+  update(@CurrentUser() admin: LoggedInUser, @Param('user_email') user_email: string, @Body() changes: UpdateUserDto) {
+    return this.users.update(admin, user_email, changes);
   }
 
-  // Admin: Soft delete user by email
+  // Soft delete
+  @TenantAdmin()
   @Delete(':user_email')
-  async deleteUser(@Param('user_email') user_email: string) {
-    return this.usersService.deleteUserByEmail(user_email);
+  remove(@CurrentUser() admin: LoggedInUser, @Param('user_email') user_email: string) {
+    return this.users.remove(admin, user_email);
   }
 }

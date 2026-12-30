@@ -50,9 +50,10 @@ From `frontend/`:
 1. `npm run install:server`
 2. Copy `server/.env.example` to `server/.env` and fill it in. `npm run --silent create-secrets`, run from `server/`, prints
    `JWT_SECRET` and `LOGIN_PRIVATE_KEY`. The server refuses to start without them. The only database it needs is MongoDB.
-3. `npm run start:server` (port 3000)
-4. First time only, from `server/`: `node scripts/create-first-user.mjs "Company" you@example.com First Last`.
-   It creates the tenant, the roles and an admin, and prints the password once.
+3. First time only, from `server/`: `npm run build`, then
+   `npm run --silent create-first-user -- "Company" you@example.com First Last`.
+   It creates the tenant, the roles and an admin in the database from `.env`, and prints the password once.
+4. `npm run start:server` (port 3000)
 5. `npm run install:client`, then `npm run start:client:local`. Open `http://localhost:4200`, not `127.0.0.1`: logins only work from
    the address in `APP_URL`.
 
@@ -61,6 +62,9 @@ and let the log forwarder send it as `Authorization: Bearer <key>`. `CORS_ORIGIN
 
 **Everyone who already has a `server/.env`** must add `LOGIN_PRIVATE_KEY` and log in once more. `EXPIRES_IN`, `SSO_SERVER_URL` and
 `SSO_REDIRECT_URL` are no longer used. Single sign-on is switched off until it is rebuilt with OpenID Connect.
+
+**Creating accounts:** admins do this under "Users". New people set their password with "Forgot password", which needs the
+e-mail settings. To let people create their own account, set `ALLOW_SIGN_UP=true`. It is off by default.
 
 ### On a server
 

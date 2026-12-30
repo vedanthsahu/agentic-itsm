@@ -44,6 +44,7 @@ export function checkSettings(env: Record<string, any>) {
   if (env.TRUST_PROXY && !/^\d+$/.test(env.TRUST_PROXY)) {
     problems.push('TRUST_PROXY must be the number of proxies in front of this server, for example 1.');
   }
+  if (env.ALLOW_SIGN_UP && !['true', 'false'].includes(env.ALLOW_SIGN_UP)) problems.push('ALLOW_SIGN_UP must be true or false.');
   if (problems.length) throw new Error(`Check the settings in .env:\n- ${problems.join('\n- ')}`);
   return env;
 }

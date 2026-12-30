@@ -1,3 +1,4 @@
+import { HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { LoginComponent } from './login.component';
@@ -21,5 +22,13 @@ describe('LoginComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('offers to register only when the server allows it', () => {
+    const link = () => fixture.nativeElement.querySelector('.register');
+    expect(link()).toBeNull();
+    TestBed.inject(HttpTestingController).expectOne((request) => request.url.endsWith('/auth/sign-up')).flush({ open: true, tenants: [] });
+    fixture.detectChanges();
+    expect(link()).not.toBeNull();
   });
 });

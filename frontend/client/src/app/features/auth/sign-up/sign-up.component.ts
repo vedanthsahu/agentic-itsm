@@ -11,7 +11,6 @@ import { DropdownModule } from 'primeng/dropdown';
 import { FloatLabelModule } from 'primeng/floatlabel';
 import { InputTextModule } from 'primeng/inputtext';
 import { AuthService } from '../../../core/services/auth.service';
-import { TenantService } from '../../../core/services/tenant.service';
 import { ToastService } from '../../../shared/services/toast.service';
 
 @Component({
@@ -30,12 +29,13 @@ import { ToastService } from '../../../shared/services/toast.service';
 })
 export class SignUpComponent {
   signUpForm: FormGroup;
-  tenants:any[] = []
+  tenants: { tenant_id: string; tenant_name: string }[] = [];
+  /** Not known until the server has answered. */
+  isOpen?: boolean;
 
   constructor(private authService: AuthService,
     private readonly fb: FormBuilder,
     private router: Router,
-    private tenantService:TenantService,
     private toastService: ToastService
   ) {
     this.signUpForm = this.fb.group({
@@ -53,14 +53,10 @@ export class SignUpComponent {
   }
 
   getTenants(){
-    this.tenantService.getTenants().subscribe({
-      next: (res) => {
-        this.tenants=res;
-      },
-      error: (err) => {
-        // alert(err.error.message)
-      }
-    })
+    this.authService.signUpOptions().subscribe(({ open, tenants }) => {
+      this.isOpen = open;
+      this.tenants = tenants;
+    });
   }
 
   onSubmit(){
