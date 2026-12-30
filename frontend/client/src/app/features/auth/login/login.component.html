@@ -41,7 +41,7 @@
       <button class="button-login" (click)="onSubmit()">Log in</button>
     </div>
   </form>
-  <div class="register text-xs font-medium mt-2" [ngStyle]="{ 'text-align': 'center' }">
+  <div *ngIf="canSignUp" class="register text-xs font-medium mt-2" [ngStyle]="{ 'text-align': 'center' }">
     Don't have an account?
     <a [routerLink]="['../sign-up']">Register</a>
   </div>

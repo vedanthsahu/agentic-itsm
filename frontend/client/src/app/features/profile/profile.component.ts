@@ -8,10 +8,6 @@ import {
   Validators,
 } from '@angular/forms';
 import { CommonModule } from '@angular/common';
-import { UsersService } from '../../core/services/users.service';
-import { RoleConfigurationService } from '../../core/services/role-configuration.service';
-import { first } from 'rxjs';
-import { TenantService } from '../../core/services/tenant.service';
 import { AuthService } from '../../core/services/auth.service';
 
 @Component({
@@ -25,13 +21,8 @@ export class ProfileComponent implements OnInit {
   profileForm!: FormGroup;
   isEditing = false;
   user: any;
-  rolesList:any[] = []
-  tenantList:any [] =[]
 
   constructor(private fb: FormBuilder,
-    private usersService: UsersService,
-    private roleService:RoleConfigurationService,
-    private tenantService: TenantService,
     private authService: AuthService
   ) {}
   
@@ -47,28 +38,14 @@ ngOnInit() {
     roles: ['',Validators.required]  
   });
 
-  this.tenantService.getTenants().subscribe((res: any) => {
-      this.tenantList = res
-        .filter((data: any) => !data.is_deleted && data.tenant_id === this.user.tenant_id)
-        .map((t:any)=> t.tenant_name);
-      this.profileForm.patchValue({
-        tenantName : this.tenantList,
-      })
-    });
-
-  this.roleService.getAllRoles().subscribe((res: any) => {
-    this.rolesList = res
-      .filter((r: any) => !r.is_deleted && this.user.roles.includes(r.role_id)).map((r: any) => r.role_name).join(', ');
-      this.profileForm.patchValue({ 
-      firstName : this.user.first_name,
-      lastName : this.user.last_name,
-      tenantName : this.tenantList,
-      userID : this.user.user_id,
-      userEmail : this.user.user_email,
-      roles: this.rolesList
-     });
-    
+  this.profileForm.patchValue({
+    firstName: this.user.first_name,
+    lastName: this.user.last_name,
+    userID: this.user.user_id,
+    userEmail: this.user.user_email,
   });
+  this.authService.profile().subscribe(({ tenant_name, roles }) =>
+    this.profileForm.patchValue({ tenantName: tenant_name, roles: roles.join(', ') }));
 
   this.profileForm.disable();
 }
@@ -84,11 +61,10 @@ ngOnInit() {
   }
 
   onSubmit() {
-    this.usersService.updateUser(this.user.user_email, {
+    this.authService.changeProfile({
       first_name: this.profileForm.value.firstName,
       last_name: this.profileForm.value.lastName,
-    }).subscribe(({ first_name, last_name }: any) => {
-      this.authService.changeUser({ first_name, last_name });
+    }).subscribe(() => {
       this.user = this.authService.getUser();
       this.isEditing = false;
       this.profileForm.disable();

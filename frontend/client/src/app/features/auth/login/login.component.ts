@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import {
   FormBuilder,
   FormGroup,
@@ -33,9 +33,9 @@ import { Subscription } from 'rxjs';
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
 })
-export class LoginComponent implements OnDestroy{
+export class LoginComponent implements OnInit, OnDestroy {
   loginForm: FormGroup;
-  tenants = []
+  canSignUp = false;
   subscription: Subscription = new Subscription()
 
   constructor(private authService: AuthService, 
@@ -47,6 +47,14 @@ export class LoginComponent implements OnDestroy{
       loginId: ['', [Validators.required]],
       password: ['', Validators.required]
     });
+  }
+
+  ngOnInit() {
+    // Without an answer, the link simply stays hidden
+    this.subscription.add(this.authService.signUpOptions().subscribe({
+      next: ({ open }) => (this.canSignUp = open),
+      error: () => null,
+    }));
   }
 
   onSubmit() {

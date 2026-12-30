@@ -69,6 +69,22 @@ export class AuthService {
     this.http.get(`${this.baseUrl}/me`).subscribe({ error: () => null });
   }
 
+  /** Whether people may create their own account, and in which tenants. */
+  signUpOptions(): Observable<{ open: boolean; tenants: { tenant_id: string; tenant_name: string }[] }> {
+    return this.http.get<any>(`${this.baseUrl}/sign-up`);
+  }
+
+  profile(): Observable<{ tenant_name: string; roles: string[] }> {
+    return this.http.get<any>(`${this.baseUrl}/profile`);
+  }
+
+  /** Everyone may change their own name. */
+  changeProfile(name: { first_name: string; last_name: string }): Observable<unknown> {
+    return this.http
+      .patch<{ first_name: string; last_name: string }>(`${this.baseUrl}/profile`, name)
+      .pipe(tap((saved) => this.changeUser(saved)));
+  }
+
   register(data: any): Observable<any> {
     return this.http.post<any>(`${this.baseUrl}/register`, data);
   }
