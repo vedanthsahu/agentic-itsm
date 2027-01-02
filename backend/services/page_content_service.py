@@ -280,6 +280,12 @@ def _extract_pages_from_gridfs_sync(file_id: str, page_numbers: List[int]) -> st
         return f"Error: Failed to extract page content: {str(e)}"
 
 
+async def delete_page_texts(file_id: str) -> None:
+    """Delete the page texts of a file."""
+    from utils.database import get_database
+    await get_database()["docs.page_texts"].delete_many({"file_id": file_id})
+
+
 async def store_page_texts(file_id: str, page_texts: Dict[int, str]) -> None:
     """
     Store pre-extracted page texts in MongoDB for fast retrieval.

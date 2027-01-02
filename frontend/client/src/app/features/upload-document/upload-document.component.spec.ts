@@ -1,5 +1,5 @@
 import { MessageService } from 'primeng/api';
-import { of } from 'rxjs';
+import { Observable, of, throwError } from 'rxjs';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { UploadDocumentComponent } from './upload-document.component';
@@ -36,10 +36,10 @@ describe('UploadDocumentComponent', () => {
   describe('after an upload', () => {
     let messages: any[];
 
-    function upload(results: any[]) {
+    function upload(results: any[], answer: Observable<any> = of({ results })) {
       const service = TestBed.inject(DocumentsService);
       spyOn(service, 'getDocumentsInfo').and.returnValue(of([]));
-      spyOn(service, 'uploadDocuments').and.returnValue(of({ results }));
+      spyOn(service, 'uploadDocuments').and.returnValue(answer);
       messages = [];
       const messageService = fixture.debugElement.injector.get(MessageService);
       spyOn(messageService, 'add').and.callFake((message: any) => messages.push(message));
@@ -54,10 +54,31 @@ describe('UploadDocumentComponent', () => {
       expect(component.selectedCategory).toEqual([]);
     });
 
-    it('names the files that failed', () => {
-      upload([{ filename: 'a.txt', message: 'Upload failed', error: 'x' }]);
+    it('says why each file failed, and which files were uploaded', () => {
+      upload([
+        { filename: 'scan.pdf', message: 'Upload failed', error: 'No readable text.' },
+        { filename: 'a.exe', message: 'Upload failed', error: 'Unsupported file type.' },
+        { filename: 'b.txt', message: 'Success' },
+      ]);
+      expect(messages.map((m) => [m.severity, m.detail])).toEqual([
+        ['error', 'scan.pdf: No readable text.'],
+        ['error', 'a.exe: Unsupported file type.'],
+        ['success', 'Uploaded: b.txt'],
+      ]);
+    });
+
+    it('warns about pages that search cannot find', () => {
+      upload([{ filename: 'mixed.pdf', message: 'Success', warning: 'Page 2 is a picture.' }]);
+      expect(messages.map((m) => [m.severity, m.detail])).toEqual([
+        ['warn', 'mixed.pdf: Page 2 is a picture.'],
+        ['success', 'Uploaded: mixed.pdf'],
+      ]);
+    });
+
+    it('can be used again when the request fails', () => {
+      upload([], throwError(() => 'offline'));
       expect(messages.map((m) => m.severity)).toEqual(['error']);
-      expect(messages[0].detail).toContain('a.txt');
+      expect(component.uploading).toBeFalse();
     });
   });
 });

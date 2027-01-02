@@ -8,6 +8,10 @@ from starlette.exceptions import HTTPException
 from logger import enhanced_logger
 
 
+class NoTextFound(ValueError):
+    """Search could never find this file. The user sees the message."""
+
+
 def log_with_reference(context: str, error: BaseException) -> str:
     """Log the error in full and return the message for the user."""
     if isinstance(error, HTTPException) and error.status_code < 500:

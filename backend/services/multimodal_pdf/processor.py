@@ -24,6 +24,7 @@ from services.multimodal_pdf.summarizer import (
     summarize_images_async
 )
 from logger import enhanced_logger
+from utils.errors import NoTextFound
 
 
 async def process_multimodal_pdf(
@@ -47,6 +48,11 @@ async def process_multimodal_pdf(
         - page_image_descriptions: Dict mapping page_number -> list of descriptions
         - hyperlinks: Dict mapping source_page -> list of destination pages
         - pdf_id: LLM-friendly document identifier
+        - unreadable_pages: Pages that have pictures but no text, such as scans
+        - total_pages: Number of pages
+
+    Raises:
+        NoTextFound if no page has text.
     """
     enhanced_logger.info(f"Starting multimodal PDF processing for: {filename}")
     
@@ -69,6 +75,10 @@ async def process_multimodal_pdf(
         # Step 4: Extract inline icons with bounding boxes
         enhanced_logger.info("Extracting inline icons...")
         page_texts, icon_infos = create_enriched_text(pdf_bytes)
+        # Checked before the steps that send pictures to a paid AI model
+        if not any(text.strip() for text in page_texts.values()):
+            raise NoTextFound("This PDF has no text that can be read. It may be a scan or a photo. "
+                              "Please upload a version with selectable text.")
         
         # Step 5: Describe unique icons with GPT
         enhanced_logger.info("Describing inline icons with GPT...")
@@ -188,9 +198,13 @@ async def process_multimodal_pdf(
             "page_texts": page_texts,  # Pre-extracted page texts for fast retrieval
             "hyperlinks": hyperlinks,
             "pdf_id": pdf_id,
-            "file_id": file_id
+            "file_id": file_id,
+            "unreadable_pages": [page for page in sorted(page_images) if not page_texts[page].strip()],
+            "total_pages": total_pages
         }
         
+    except NoTextFound:
+        raise
     except Exception as e:
         import traceback
         tb_str = traceback.format_exc()
