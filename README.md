@@ -4,7 +4,7 @@ Background for people working on [Agentic ITSM](https://github.com/vedanthsahu/a
 and what comes next. This branch holds only notes. The code is on
 [`main`](https://github.com/vedanthsahu/agentic-itsm/tree/main).
 
-Last updated: 2026-12-30, for `main` at commit `57c4eef`.
+Last updated: 2027-01-02, for `main` at commit `d3b9eb5`.
 
 - **This page:** vision, status, plan and how to start
 - **[HOW_IT_WORKS.md](HOW_IT_WORKS.md):** a question from start to finish, and the reasons behind the design
@@ -46,6 +46,7 @@ network, with test data.
 | Accounts | Stronger password storage, limits on login attempts, and reset codes sent by e-mail |
 | Login | Sessions in secure cookies that can be ended from the server. Both APIs and voice need the same login. A password reset ends all sessions. Single sign-on is off until it is rebuilt |
 | Admin API | Every route says who may use it. Tenant admins manage only their own tenant, and only super admins can hand out super admin rights. Signing up is off by default |
+| Uploads | Files without readable text, such as scans, are refused with a reason. Pages that search cannot read are named. A failed upload leaves nothing behind |
 | Settings and input | Settings checks at start-up, stricter input checks, and short error messages with a reference number that leads to the details in the logs |
 | Search quality | An offline evaluation tool for search and answers, a made-up demo dataset, and first results on public datasets |
 | Setup | A Docker Compose file for local databases, example settings, and a script that creates the first user |
@@ -61,7 +62,8 @@ Compose file for the databases has not been run yet either.
 | Stage | Result |
 |---|---|
 | 1. Security (in progress; next: access to each file and chat) | Safe to give to other people |
-| 2. Runs anywhere | One command, sample data, a choice of AI model, automatic tests on GitHub |
+| 2. Runs anywhere | One command, sample data, a choice of AI model (also open models on your own computer), automatic tests on GitHub |
+| Alongside: reading documents | PDFs read page by page, text recognition for scans, and a small model that decides how to read difficult pages |
 | 3. Reliable and fast | Caching, rate limits, safe repeats, pagination |
 | 4. Visible | Structured logs, traces and measured answer quality |
 | 5. Interface | Branding by settings, loading and empty states, pages that fit any screen |
