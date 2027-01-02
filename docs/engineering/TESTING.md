@@ -15,7 +15,7 @@ Run from `backend/`: `python -m pytest tests -q`
 | `tests/test_snow_paging.py` | "Show more", and messages when incident search fails |
 | `tests/test_outages.py` | Behaviour when Milvus, an agent or ServiceNow is down; readiness; guardrail settings |
 | `tests/test_auto_incidents.py` | One ticket per repeated log message |
-| `tests/test_upload.py` | File categories and failed uploads |
+| `tests/test_upload.py` | File categories, files and pages without readable text, and what a failed upload leaves behind. Uses a stand-in for `unstructured` where it is not installed |
 | `tests/test_login.py` | Which logins, websites and keys are accepted |
 | `tests/test_person_from_login.py` | Endpoints work for the logged-in person, whatever the request says |
 | `tests/test_voice_login.py` | Voice calls over a real connection: who may call, and when a call ends |

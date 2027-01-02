@@ -106,7 +106,9 @@ an incident, and the API creates it in ServiceNow without human review. It also 
 ## Ingestion
 
 - **Files** (`api/upload.py`): GridFS, text extraction, chunking, embedding, Milvus. Chunks are 1000
-  characters with 200 overlap. CSV rows become one chunk each.
+  characters with 200 overlap. CSV rows become one chunk each. A file without readable text, such as a scan, is
+  refused with a reason and not kept. If only some PDF pages are pictures, the file is accepted and the answer
+  contains a `warning` with their numbers. There is no OCR yet.
 - **Incidents** (`services/elastic_incident_service.py`): fetched from ServiceNow and indexed at
   API start-up, then every 60 minutes (`INCIDENT_REFRESH_MINUTES`).
 - **Graph** (`services/graphrag_pipeline.py`): scrape a URL, run GraphRAG indexing, load the result into Neo4j.
