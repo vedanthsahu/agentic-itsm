@@ -207,6 +207,34 @@ def test_a_readable_file_has_no_warning(upload, described, page_data):
     assert files == ["guide.pdf"]
 
 
+def test_a_failed_upload_leaves_no_page_data_behind(upload, described, page_data, monkeypatch):
+    """the texts of its pages stayed in the database, and search could still answer from it."""
+    import api.upload as api
+
+    async def store_then_fail(file_id, **kwargs):
+        page_data["search"].add(file_id)
+        assert page_data["texts"] and page_data["pictures"], "the page data is stored before this step"
+        raise RuntimeError("connection lost")
+
+    monkeypatch.setattr(api, "store_embeddings", store_then_fail)
+    response, _, files = upload(["mixed.pdf"], "public", pdf("text", "scan"), PDF)
+    assert response.json()["results"][0]["message"] == "Upload failed"
+    assert (page_data, files) == ({"texts": set(), "pictures": set(), "search": set()}, [])
+
+
+def test_one_failing_cleanup_does_not_stop_the_others(upload, described, page_data, monkeypatch):
+    import api.upload as api
+    import services.milvus_service as milvus
+
+    async def unavailable(*args, **kwargs):
+        raise RuntimeError("search is down")
+
+    monkeypatch.setattr(api, "store_embeddings", unavailable)
+    monkeypatch.setattr(milvus, "delete_embeddings_by_file_id", unavailable)
+    _, _, files = upload(["mixed.pdf"], "public", pdf("text", "scan"), PDF)
+    assert (page_data["texts"], page_data["pictures"], files) == (set(), set(), [])
+
+
 def test_many_unreadable_pages_are_shortened():
     from api.upload import unreadable_pages_warning
     assert unreadable_pages_warning(list(range(1, 41)), 50).endswith(": 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 and 30 more.")

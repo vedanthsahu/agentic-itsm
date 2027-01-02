@@ -29,6 +29,21 @@ def unreadable_pages_warning(pages: List[int], total: int) -> str:
     more = f" and {len(pages) - 10} more" if len(pages) > 10 else ""
     return f"Search cannot find the text on {len(pages)} of {total} pages, because they are pictures: {shown}{more}."
 
+async def remove_failed_upload(bucket, grid_in: ObjectId, has_page_data: bool) -> None:
+    """Otherwise the file is listed but never found, or found although its upload failed."""
+    from services.milvus_service import delete_embeddings_by_file_id
+    from services.page_content_service import delete_page_texts
+    from services.page_metadata_service import delete_page_metadata
+    steps = [(bucket.delete, grid_in)]
+    if has_page_data:
+        steps += [(delete, str(grid_in)) for delete in
+                  (delete_page_texts, delete_page_metadata, delete_embeddings_by_file_id)]
+    for delete, file_id in steps:
+        try:
+            await delete(file_id)
+        except Exception as error:
+            enhanced_logger.warning(f"Could not completely remove the failed upload {grid_in}: {error}")
+
 @router.post("/upload")
 @log_execution_time(logger_method='info')
 async def upload_files(
@@ -64,6 +79,7 @@ async def upload_files(
     for i, file in enumerate(files):
         start_time = time.time()
         grid_in = None
+        storing = False  # True once texts or search entries of this file may be in a database
         category = categories_list[i]
         # s3_key = f"{tenant_id}/{category}/{file.filename}"
 
@@ -114,6 +130,7 @@ async def upload_files(
                 file_id=file_id, use_multimodal=use_multimodal
             )
             
+            storing = True
             # Handle multimodal PDF data structure
             if isinstance(processed_data, dict) and "chunks" in processed_data:
                 # Multimodal PDF processing
@@ -198,11 +215,7 @@ async def upload_files(
         except Exception as e:
             enhanced_logger.exception("File upload and processing failed", exc_info=e, extra_data={"filename": file.filename})
             if grid_in is not None:
-                # Otherwise the file is listed but never found, and cannot be uploaded again
-                try:
-                    await bucket.delete(grid_in)
-                except Exception as cleanup_error:
-                    enhanced_logger.warning(f"Could not remove the failed upload {grid_in}: {cleanup_error}")
+                await remove_failed_upload(bucket, grid_in, storing)
             responses.append({"filename": file.filename, "error": log_with_reference(f"Upload of {file.filename}", e), "message": "Upload failed"})
 
     return {"results": responses}
