@@ -158,22 +158,7 @@ export class UploadDocumentComponent {
         this.documentsService.uploadDocuments(formData).subscribe({
           next: (res: any) => {
             // The API answers 200 even when single files could not be processed
-            const failed = (res?.results ?? [])
-              .filter((result: any) => result.error)
-              .map((result: any) => result.filename);
-            this.messageService.add(
-              failed.length > 0
-                ? {
-                    severity: 'error',
-                    summary: 'Upload Failed',
-                    detail: `Could not be processed: ${failed.join(', ')}`,
-                  }
-                : {
-                    severity: 'success',
-                    summary: 'Upload Successful',
-                    detail: 'Your file(s) were uploaded successfully.',
-                  }
-            );
+            this.showResults(res?.results ?? []);
             this.selectedFiles = [];
             this.selectedCategory = [];
             this.getDocumentsData(); 
@@ -184,6 +169,7 @@ export class UploadDocumentComponent {
               summary: 'Upload Failed',
               detail: 'Something went wrong while uploading.',
             });
+            this.uploading = false;
           },
           complete: () => {
             this.uploading = false;
@@ -195,6 +181,21 @@ export class UploadDocumentComponent {
         this.uploading = false;
       },
     });
+  }
+
+  private showResults(results: any[]) {
+    const life = 15000; // Long enough to read a reason
+    for (const { filename, error, warning } of results) {
+      if (error) {
+        this.messageService.add({ severity: 'error', summary: 'Upload Failed', detail: `${filename}: ${error}`, life });
+      } else if (warning) {
+        this.messageService.add({ severity: 'warn', summary: 'Not Fully Searchable', detail: `${filename}: ${warning}`, life });
+      }
+    }
+    const uploaded = results.filter((result) => !result.error).map((result) => result.filename);
+    if (uploaded.length > 0) {
+      this.messageService.add({ severity: 'success', summary: 'Upload Successful', detail: `Uploaded: ${uploaded.join(', ')}` });
+    }
   }
 
   getDocumentsData() {
