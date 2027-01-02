@@ -1,12 +1,17 @@
 from fastapi import UploadFile, HTTPException
-from typing import List, Union, Any, Dict
+from typing import Iterable, List, Union, Any, Dict
 from logger import enhanced_logger, log_execution_time
 from utils.pdf_reader import extract_text_from_pdf
 from utils.doc_reader import extract_text_from_docx
 from utils.txt_reader import extract_text_from_txt
 from utils.text_chunker import chunk_text_by_newlines
+from utils.errors import NoTextFound
 import io
 import traceback
+
+def _require_text(texts: Iterable[str]) -> None:
+    if not any(text.strip() for text in texts):
+        raise NoTextFound("No text was found in this file.")
 
 @log_execution_time(logger_method='info')
 async def process_uploaded_file(
@@ -33,7 +38,7 @@ async def process_uploaded_file(
         For other files: List of text chunks (strings)
         
     Raises:
-        ValueError for unsupported file types.
+        HTTPException 400 if the file type is not supported or the file has no text.
     """
     enhanced_logger.info(f"Processing uploaded file: {filename} ({content_type})")
     try:
@@ -43,13 +48,12 @@ async def process_uploaded_file(
             if use_multimodal and file_id:
                 from services.multimodal_pdf.processor import process_multimodal_pdf
                 multimodal_data = await process_multimodal_pdf(file_bytes, filename, file_id)
-                # Return multimodal data structure
+                _require_text(chunk.text for chunk in multimodal_data["chunks"])
                 return multimodal_data
             else:
                 # Fallback to simple text extraction
                 text = extract_text_from_pdf(io.BytesIO(file_bytes))
                 chunks = chunk_text_by_newlines(text)
-                return chunks
 
         elif content_type in ["application/vnd.openxmlformats-officedocument.wordprocessingml.document"]:
             text = extract_text_from_docx(file_bytes)
@@ -73,12 +77,13 @@ async def process_uploaded_file(
         else:
             raise ValueError(f"Unsupported file type: {filename}")
 
+        _require_text(chunks)
         enhanced_logger.info(f"Successfully processed file: {filename}, created {len(chunks)} chunks.")
         return chunks
 
     except ValueError as ve:
         enhanced_logger.warning(
-            "Unsupported file type attempted",
+            "File refused",
             extra_data={"filename": filename, "content_type": content_type, "error": str(ve)}
         )
         raise HTTPException(status_code=400, detail=str(ve))

@@ -1,6 +1,11 @@
-"""Which category uploaded files get, and what happens when processing fails. No services needed."""
+"""Which category uploaded files get, and what happens to files that cannot be read or stored. No services needed."""
+import importlib.util
+import io
+import sys
 import types
 
+import docx
+import fitz
 import pytest
 from bson import ObjectId
 from fastapi import FastAPI
@@ -47,11 +52,11 @@ def upload(monkeypatch):
     app.include_router(api.router)
     app.dependency_overrides[current_user] = lambda: ANN
 
-    def send(names, categories, content=b"text"):
+    def send(names, categories, content=b"text", content_type="text/plain"):
         response = TestClient(app).post(
             "/upload",
             data={"tenant_id": "other", "categories": categories},
-            files=[("files", (name, content, "text/plain")) for name in names],
+            files=[("files", (name, content, content_type)) for name in names],
         )
         return response, stored, list(files.values())
 
@@ -87,3 +92,103 @@ def test_failed_file_is_not_left_behind(upload):
     response, _, files = upload(["a.txt"], "public", content=b"broken")
     assert response.json()["results"][0]["message"] == "Upload failed"
     assert files == []
+
+
+PDF = "application/pdf"
+WORD = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+
+def pdf(*pages):
+    """A page is "text", "scan" (a picture of text) or "blank"."""
+    document = fitz.open()
+    for kind in pages:
+        page = document.new_page()
+        if kind == "text":
+            page.insert_text((72, 72), "The printer on floor 2 needs a new toner.")
+        if kind == "scan":
+            with fitz.open(stream=pdf("text"), filetype="pdf") as original:
+                page.insert_image(page.rect, stream=original[0].get_pixmap(dpi=100).tobytes("png"))
+    return document.tobytes()
+
+
+def word_file():
+    """A Word file without text."""
+    file = io.BytesIO()
+    docx.Document().save(file)
+    return file.getvalue()
+
+
+def partition_pdf(filename, **options):
+    """Stand-in for "unstructured" where it is not installed: one piece of text for the whole file, nothing for pictures."""
+    with fitz.open(filename) as document:
+        texts = [page.get_text().strip() for page in document]
+    if not any(texts):
+        return []
+    metadata = types.SimpleNamespace(page_number=1, orig_elements=[])
+    return [type("CompositeElement", (), {"text": "\n".join(texts), "metadata": metadata})()]
+
+
+@pytest.fixture
+def described(monkeypatch):
+    """The real file reader, except for the paid AI model. The list shows which pages the model saw."""
+    if importlib.util.find_spec("unstructured") is None:
+        monkeypatch.setitem(sys.modules, "unstructured", types.ModuleType("unstructured"))
+        monkeypatch.setitem(sys.modules, "unstructured.partition", types.ModuleType("unstructured.partition"))
+        monkeypatch.setitem(sys.modules, "unstructured.partition.pdf", types.SimpleNamespace(partition_pdf=partition_pdf))
+    import api.upload as api
+    import services.multimodal_pdf.processor as processor
+    from services.file_processing import process_uploaded_file
+    pages = []
+
+    async def describe(page_images):
+        pages.extend(page_images)
+        return {page: ["a picture"] for page in page_images}
+
+    monkeypatch.setattr(processor, "summarize_images_async", describe)
+    # The "upload" fixture has replaced it
+    monkeypatch.setattr(api, "process_uploaded_file", process_uploaded_file)
+    return pages
+
+
+@pytest.fixture
+def page_data(monkeypatch):
+    """What is stored next to the file: page texts, page pictures and search entries."""
+    import services.milvus_service as milvus
+    import services.page_content_service as content
+    import services.page_metadata_service as metadata
+    kept = {"texts": set(), "pictures": set(), "search": set()}
+
+    def store(name):
+        async def add(file_id, *args): kept[name].add(file_id)
+        return add
+
+    def remove(name):
+        async def discard(file_id): kept[name].discard(file_id)
+        return discard
+
+    monkeypatch.setattr(content, "store_page_texts", store("texts"))
+    monkeypatch.setattr(content, "delete_page_texts", remove("texts"), raising=False)
+    monkeypatch.setattr(metadata, "store_multiple_page_metadata", store("pictures"))
+    monkeypatch.setattr(metadata, "delete_page_metadata", remove("pictures"))
+    monkeypatch.setattr(milvus, "delete_embeddings_by_file_id", remove("search"))
+    return kept
+
+
+def test_a_scan_is_refused_with_a_reason(upload, described, page_data):
+    """it was answered with "Success", although search could never find it."""
+    response, stored, files = upload(["scan.pdf"], "public", pdf("scan", "scan"), PDF)
+    result = response.json()["results"][0]
+    assert result["message"] == "Upload failed"
+    assert "scan" in result["error"] and "selectable text" in result["error"]
+    assert (stored, files, described) == ({}, [], []), "nothing is kept, and no AI model is paid for it"
+
+
+@pytest.mark.parametrize("name, content, content_type", [
+    ("empty.txt", b" \n\n ", "text/plain"),
+    ("empty.docx", word_file(), WORD),
+    ("empty.csv", b"name,room\n", "text/csv"),
+], ids=["text", "word", "csv"])
+def test_other_files_without_text_are_refused(upload, described, name, content, content_type):
+    response, stored, files = upload([name], "public", content, content_type)
+    assert response.json()["results"][0]["error"] == "No text was found in this file."
+    assert (stored, files) == ({}, [])
