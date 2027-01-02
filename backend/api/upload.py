@@ -24,6 +24,11 @@ def normalize_categories(values: List[str]) -> List[str]:
     # Searches look for "public" in lower case
     return ["public" if name.lower() == "public" else name for name in names]
 
+def unreadable_pages_warning(pages: List[int], total: int) -> str:
+    shown = ", ".join(str(page) for page in pages[:10])
+    more = f" and {len(pages) - 10} more" if len(pages) > 10 else ""
+    return f"Search cannot find the text on {len(pages)} of {total} pages, because they are pictures: {shown}{more}."
+
 @router.post("/upload")
 @log_execution_time(logger_method='info')
 async def upload_files(
@@ -184,6 +189,9 @@ async def upload_files(
                 "filename": file.filename, "file_id": file_id, "category": category,
                 "num_chunks": num_chunks, "message": "Success"
             })
+            if multimodal_data and multimodal_data["unreadable_pages"]:
+                responses[-1]["warning"] = unreadable_pages_warning(
+                    multimodal_data["unreadable_pages"], multimodal_data["total_pages"])
             
             enhanced_logger.info("File processed and stored in GridFS & S3 successfully", extra_data=responses[-1])
             

@@ -192,3 +192,21 @@ def test_other_files_without_text_are_refused(upload, described, name, content, 
     response, stored, files = upload([name], "public", content, content_type)
     assert response.json()["results"][0]["error"] == "No text was found in this file."
     assert (stored, files) == ({}, [])
+
+
+def test_scanned_pages_between_normal_pages_are_named(upload, described, page_data):
+    response, stored, _ = upload(["mixed.pdf"], "public", pdf("text", "scan", "blank", "scan"), PDF)
+    result = response.json()["results"][0]
+    assert (result["message"], result["num_chunks"], stored) == ("Success", 1, {"mixed.pdf": "public"})
+    assert result["warning"] == "Search cannot find the text on 2 of 4 pages, because they are pictures: 2, 4."
+
+
+def test_a_readable_file_has_no_warning(upload, described, page_data):
+    response, _, files = upload(["guide.pdf"], "public", pdf("text", "blank"), PDF)
+    assert "warning" not in response.json()["results"][0]
+    assert files == ["guide.pdf"]
+
+
+def test_many_unreadable_pages_are_shortened():
+    from api.upload import unreadable_pages_warning
+    assert unreadable_pages_warning(list(range(1, 41)), 50).endswith(": 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 and 30 more.")

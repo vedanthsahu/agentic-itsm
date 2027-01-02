@@ -48,6 +48,8 @@ async def process_multimodal_pdf(
         - page_image_descriptions: Dict mapping page_number -> list of descriptions
         - hyperlinks: Dict mapping source_page -> list of destination pages
         - pdf_id: LLM-friendly document identifier
+        - unreadable_pages: Pages that have pictures but no text, such as scans
+        - total_pages: Number of pages
 
     Raises:
         NoTextFound if no page has text.
@@ -196,7 +198,9 @@ async def process_multimodal_pdf(
             "page_texts": page_texts,  # Pre-extracted page texts for fast retrieval
             "hyperlinks": hyperlinks,
             "pdf_id": pdf_id,
-            "file_id": file_id
+            "file_id": file_id,
+            "unreadable_pages": [page for page in sorted(page_images) if not page_texts[page].strip()],
+            "total_pages": total_pages
         }
         
     except NoTextFound:
